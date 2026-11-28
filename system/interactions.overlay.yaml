@@ -1,0 +1,263 @@
+# Interactions of product-master (STANDARD.md Part B): every call this
+# context MAKES (technology + operation + business) and every event it
+# consumes (subscriptions).
+#
+# Outbound rest / mcp / a2a interactions: NONE, by Hard rule 5 of the repo
+# guide (no HTTP/MCP/A2A client to another context; ADR 0001). Downstream
+# contexts keep local copies from warehouse.product-master.events. The only
+# invocation technology is event.publish through the transactional outbox
+# drained by the cmd/api relay (analytics copies go to the same-transaction
+# analytics topic).
+#
+# Subscriptions: NONE. The ADR 0003 legacy importer was removed at stage E;
+# the service consumes no other context's topic. cmd/product-projector reads
+# only this service's own analytics topic, which is not an integration
+# contract and is covered by the .analytics event.publish interactions.
+apiVersion: warehouse/interactions/v1
+application: ../application.yaml
+
+interactions:
+  # --- RegisterProduct
+  - id: register-product-publish-product-registered
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductRegistered }
+    business:
+      capability: product.registration
+      process: product-registration
+      useCase: RegisterProduct
+      triggers:
+        - { kind: api, via: rest, ref: registerProduct, actor: "human:master-data-steward" }
+      purpose: Announce a newly registered SKU so downstream contexts create their local copy.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: register-product-publish-product-registered-analytics
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductAnalyticsEvents
+      effect: write
+      event: { channel: warehouse.product-master.analytics, type: com.warehouse.wms.product-master.product.ProductRegistered }
+    business:
+      capability: product.registration
+      process: product-registration
+      useCase: RegisterProduct
+      triggers:
+        - { kind: api, via: rest, ref: registerProduct, actor: "human:master-data-steward" }
+      purpose: Analytics copy of ProductRegistered for the product-projector read model (ADR 0006).
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: register-product-publish-product-description-changed
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductDescriptionChanged }
+    business:
+      capability: product.registration
+      process: product-registration
+      useCase: RegisterProduct
+      triggers:
+        - { kind: api, via: rest, ref: registerProduct, actor: "human:master-data-steward" }
+      purpose: Announce the replaced description of an already registered SKU.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: register-product-publish-product-description-changed-analytics
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductAnalyticsEvents
+      effect: write
+      event: { channel: warehouse.product-master.analytics, type: com.warehouse.wms.product-master.product.ProductDescriptionChanged }
+    business:
+      capability: product.registration
+      process: product-registration
+      useCase: RegisterProduct
+      triggers:
+        - { kind: api, via: rest, ref: registerProduct, actor: "human:master-data-steward" }
+      purpose: Analytics copy of ProductDescriptionChanged for the product-projector read model (ADR 0006).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- ClassifyProduct
+  - id: classify-product-publish-product-classified
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductClassified }
+    business:
+      capability: product.classification
+      process: product-classification
+      useCase: ClassifyProduct
+      triggers:
+        - { kind: api, via: rest, ref: classifyProduct, actor: "human:master-data-steward" }
+      purpose: Publish the full-state handling classification (tags, temperature class, DOT hazard class) of the SKU.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: classify-product-publish-product-classified-analytics
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductAnalyticsEvents
+      effect: write
+      event: { channel: warehouse.product-master.analytics, type: com.warehouse.wms.product-master.product.ProductClassified }
+    business:
+      capability: product.classification
+      process: product-classification
+      useCase: ClassifyProduct
+      triggers:
+        - { kind: api, via: rest, ref: classifyProduct, actor: "human:master-data-steward" }
+      purpose: Analytics copy of ProductClassified for the product-projector read model (ADR 0006).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- DeclareDimensions
+  - id: declare-dimensions-publish-product-dimensions-declared
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductDimensionsDeclared }
+    business:
+      capability: product.physical-profile
+      process: physical-profile-maintenance
+      useCase: DeclareDimensions
+      triggers:
+        - { kind: api, via: rest, ref: declareDimensions, actor: "human:master-data-steward" }
+      purpose: Publish the full physical profile after the declared unit dimensions and weight were set or replaced.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: declare-dimensions-publish-product-dimensions-declared-analytics
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductAnalyticsEvents
+      effect: write
+      event: { channel: warehouse.product-master.analytics, type: com.warehouse.wms.product-master.product.ProductDimensionsDeclared }
+    business:
+      capability: product.physical-profile
+      process: physical-profile-maintenance
+      useCase: DeclareDimensions
+      triggers:
+        - { kind: api, via: rest, ref: declareDimensions, actor: "human:master-data-steward" }
+      purpose: Analytics copy of ProductDimensionsDeclared for the product-projector read model (ADR 0006).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- RecordMeasurement
+  - id: record-measurement-publish-product-measured
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductMeasured }
+    business:
+      capability: product.physical-profile
+      process: physical-profile-maintenance
+      useCase: RecordMeasurement
+      triggers:
+        - { kind: api, via: rest, ref: recordMeasurement, actor: "human:measurement-operator" }
+      purpose: Publish the full physical profile after a measured unit (dimensions, weight, device) became effective.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: record-measurement-publish-product-measured-analytics
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductAnalyticsEvents
+      effect: write
+      event: { channel: warehouse.product-master.analytics, type: com.warehouse.wms.product-master.product.ProductMeasured }
+    business:
+      capability: product.physical-profile
+      process: physical-profile-maintenance
+      useCase: RecordMeasurement
+      triggers:
+        - { kind: api, via: rest, ref: recordMeasurement, actor: "human:measurement-operator" }
+      purpose: Analytics copy of ProductMeasured for the product-projector read model (ADR 0006).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- DeclarePackLevel
+  - id: declare-pack-level-publish-product-pack-level-declared
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductPackLevelDeclared }
+    business:
+      capability: product.packaging-hierarchy
+      process: pack-level-declaration
+      useCase: DeclarePackLevel
+      triggers:
+        - { kind: api, via: rest, ref: declarePackLevel, actor: "human:master-data-steward" }
+        - { kind: api, via: mcp, ref: declare_pack_level, actor: "agent:mcp-client" }
+        - { kind: api, via: a2a, ref: declare_pack_level, actor: "agent:a2a-client" }
+      purpose: Announce a pack level (EACH, INNER, CASE or PALLET) with its GS1 GTIN, or a change of its mutable attributes.
+      criticality: best-effort
+      onFailure: outbox-retry
+  - id: declare-pack-level-publish-product-pack-level-retired
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductPackLevelRetired }
+    business:
+      capability: product.packaging-hierarchy
+      process: pack-level-declaration
+      useCase: DeclarePackLevel
+      triggers:
+        - { kind: api, via: rest, ref: declarePackLevel, actor: "human:master-data-steward" }
+        - { kind: api, via: mcp, ref: declare_pack_level, actor: "agent:mcp-client" }
+        - { kind: api, via: a2a, ref: declare_pack_level, actor: "agent:a2a-client" }
+      purpose: Announce the end-dating of the superseded GTIN when a new GTIN is declared at the same pack level.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- RetirePackLevel
+  - id: retire-pack-level-publish-product-pack-level-retired
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductPackLevelRetired }
+    business:
+      capability: product.packaging-hierarchy
+      process: pack-level-retirement
+      useCase: RetirePackLevel
+      triggers:
+        - { kind: api, via: rest, ref: retirePackLevel, actor: "human:master-data-steward" }
+        - { kind: api, via: mcp, ref: retire_pack_level, actor: "agent:mcp-client" }
+      purpose: Announce that a pack level was end-dated; its GTIN stays resolvable and is never reused.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- RecordPackLevelMeasurement
+  - id: record-pack-level-measurement-publish-product-pack-level-measured
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductPackLevelMeasured }
+    business:
+      capability: product.packaging-hierarchy
+      process: pack-level-measurement
+      useCase: RecordPackLevelMeasurement
+      triggers:
+        - { kind: api, via: rest, ref: recordPackLevelMeasurement, actor: "human:measurement-operator" }
+      purpose: Publish the measurement of one pack of an active pack level (declared-versus-measured split).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+subscriptions: []
