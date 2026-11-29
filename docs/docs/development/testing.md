@@ -28,9 +28,9 @@ and the `.feature` files) and `internal/architecture/`.
 There is **no** Schemathesis (property-based HTTP contract) job and **no**
 evals job in this repo's CI (`.github/workflows/ci.yml` on `develop`; the
 Schemathesis `contract` job that facility-layout and inventory-storage run
-against real service containers is not here). `EVALS.md` and `tools/harness_eval*.py` document
-harness evaluations that were run against inventory-storage, not tests of this
-service.
+against real service containers is not here). `EVALS.md` documents harness evaluations (run with the template's
+`tools/harness_eval*.py`, in warehouse-harness-template) that were run against
+inventory-storage, not tests of this service.
 
 ### BDD features
 
