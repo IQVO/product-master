@@ -140,7 +140,7 @@ func assertSeededReads(t *testing.T, session *sdk.ClientSession) {
 		if err != nil || res.IsError {
 			t.Fatalf("%s: err=%v res=%+v", name, err, res)
 		}
-		return res.StructuredContent.(map[string]any)
+		return plainJSON(res.StructuredContent.(map[string]any))
 	}
 
 	if p := call("get_product", map[string]any{"sku": "SKU-1"}); p["description"] != "Frozen peas" || p["version"] != 3.0 {
@@ -195,7 +195,8 @@ func TestMCPWriteToolsAgainstPostgres(t *testing.T) {
 		if err != nil || res.IsError != wantErr {
 			t.Fatalf("%s: err=%v res=%+v", name, err, res)
 		}
-		sc, _ := res.StructuredContent.(map[string]any)
+		sc, _ := plainJSON(res.StructuredContent.(map[string]any))
+		sc = plainJSON(sc) // numbers as float64 (go-sdk 1.9)
 		return sc
 	}
 
