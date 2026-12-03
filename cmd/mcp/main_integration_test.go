@@ -195,7 +195,8 @@ func TestMCPWriteToolsAgainstPostgres(t *testing.T) {
 		if err != nil || res.IsError != wantErr {
 			t.Fatalf("%s: err=%v res=%+v", name, err, res)
 		}
-		sc, _ := plainJSON(res.StructuredContent.(map[string]any))
+		sc, _ := res.StructuredContent.(map[string]any)
+		sc = plainJSON(sc) // numbers as float64 (go-sdk 1.9)
 		sc = plainJSON(sc) // numbers as float64 (go-sdk 1.9)
 		return sc
 	}

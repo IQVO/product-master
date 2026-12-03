@@ -227,7 +227,8 @@ func okCall(t *testing.T, session *sdkmcp.ClientSession, name string, args map[s
 	if res.IsError {
 		t.Fatalf("tools/call %s returned a tool error: %s", name, resultText(res))
 	}
-	out, _ := plainJSON(res.StructuredContent.(map[string]any))
+	out, _ := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if out == nil {
 		t.Fatalf("tools/call %s returned no structured content: %+v", name, res)
