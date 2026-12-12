@@ -11,7 +11,7 @@ This context's slice of the fleet map, following ddd-crew
 [Context Mapping](https://github.com/ddd-crew/context-mapping). Every edge is
 labelled `U` (upstream) / `D` (downstream) with the pattern on each side and
 the technology. Every edge is live: built in both repositories on `develop`
-and wired in the kind cluster (warehouse-infra `terraform/apps.yaml` and
+and wired in the k3s cluster (warehouse-infra `terraform/apps.yaml` and
 `helm-values/`). There is no upstream context any more: the migration-only
 edge from inventory-storage (ADR 0003 legacy importer) was removed at stage E.
 Neighbour classifications come from the warehouse-docs subdomain
