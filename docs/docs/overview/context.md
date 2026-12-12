@@ -99,7 +99,7 @@ the outbox to Kafka; it exits at boot without `DATABASE_URL` or `KAFKA_BROKERS`
 and has no in-memory or log-sink mode ([ADR 0010](/docs/adr/0010-postgres-and-kafka-are-the-only-runtime);
 `cmd/api/{config,adapters,relay,main}.go`). See [Runtime and integration mechanics](/docs/overview/runtime).
 
-### Deployed (kind cluster)
+### Deployed (k3s cluster)
 
 warehouse-infra deploys all of the above in the `warehouse-systems`
 namespace (`terraform/apps.yaml`, `helm-values/product-master.yaml`): REST
