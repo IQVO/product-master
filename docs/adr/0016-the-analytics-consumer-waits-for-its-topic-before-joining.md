@@ -1,9 +1,3 @@
----
-id: 0016
-title: The analytics consumer waits for its topic before joining its group
-status: Accepted (2026-12-13)
----
-
 # ADR 0016: The analytics consumer waits for its topic before joining its group
 
 ## Status
