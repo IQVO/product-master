@@ -262,7 +262,7 @@ The `Dockerfile` builds every `cmd/*` binary into one image (`api`, `mcp`,
   one Deployment (`charts/product-master/tests/test_service_selectors.py`).
   CI runs them in the `chart-tests` job; `helm-lint` lints the chart.
 
-### Where it runs (kind cluster, warehouse-infra)
+### Where it runs (k3s cluster, warehouse-infra)
 
 Deployed in the `warehouse-systems` namespace by warehouse-infra
 (`terraform/apps.yaml`, `helm-values/product-master.yaml`), all from the one

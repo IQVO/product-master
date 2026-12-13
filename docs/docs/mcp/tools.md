@@ -27,7 +27,7 @@ never runs the relay (the relay in `cmd/api` publishes what it enqueued).
 | Sessions | stateless ([ADR 0014](/docs/adr/0014-agent-authority-levels-and-complete-mcp-surface)): no `Mcp-Session-Id` is issued; the server answers the 2026-07-28 `server/discover` handshake and legacy `initialize` alike | `internal/adapters/inbound/mcp/server.go`, `stateless_test.go` |
 | Health | `GET /healthz` returns `{"status":"ok"}` | `cmd/mcp/router.go` |
 | Data | the OLTP database (`DATABASE_URL`, mandatory: the binary exits at boot without it, [ADR 0010](/docs/adr/0010-postgres-and-kafka-are-the-only-runtime)) | `cmd/mcp/main.go` |
-| In the kind cluster | `http://product-master-mcp.warehouse-systems.svc.cluster.local:8090/mcp`, read by warehouse-ops-agent (`PRODUCT_MASTER_MCP_ENDPOINT`) | README, warehouse-infra |
+| In the k3s cluster | `http://product-master-mcp.warehouse-systems.svc.cluster.local:8090/mcp`, read by warehouse-ops-agent (`PRODUCT_MASTER_MCP_ENDPOINT`) | README, warehouse-infra |
 
 At `initialize` the server sends instructions telling the client that only
 `declare_pack_level` and `retire_pack_level` change data and that registering,

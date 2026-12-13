@@ -29,7 +29,7 @@ question: stock lives in `inventory-storage`.
 | Inbound adapters | REST (`cmd/api`, `:8080`) and an MCP server (`cmd/mcp`, `:8090`, read-only but for two pack level tools, [ADR 0005](/docs/adr/0005-mcp-server-adoption) as amended by [ADR 0011](/docs/adr/0011-packaging-hierarchy-with-gs1-gtin)); no Kafka consumer of another context (the ADR 0003 legacy importer was removed at stage E, 2026-10-17) |
 | Read side | Analytics stream, `cmd/product-projector` and `cmd/product-reports` (master data quality report, [ADR 0006](/docs/adr/0006-analytics-read-side)) |
 | UI | `productmaster_mfe` Module Federation remote (`web/`), hosted by the warehouse-console shell |
-| Deployed | kind cluster via warehouse-infra: Kong `/api/product-master`, `/api/product-master/reports` and `/api/mcp/product-master`, web gateway `/mfes/product-master/` (see [Runtime surface](/docs/overview/context#runtime-surface)) |
+| Deployed | k3s cluster via warehouse-infra: Kong `/api/product-master`, `/api/product-master/reports` and `/api/mcp/product-master`, web gateway `/mfes/product-master/` (see [Runtime surface](/docs/overview/context#runtime-surface)) |
 | Integration | Kafka CloudEvents 1.0 (structured mode), transactional outbox for publishing; nine sibling contexts consume `warehouse.product-master.events` |
 | Auth | None on REST or MCP (fleet-wide revert of 2026-09-11) |
 

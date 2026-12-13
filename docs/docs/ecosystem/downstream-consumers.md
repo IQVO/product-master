@@ -81,7 +81,7 @@ of those repositories consumes either type on `develop`.
 ## Operators, console and agents
 
 ADR 0001 lists `warehouse-ops-agent` and `warehouse-console` as Open Host
-Service customers. Both are built and deployed in the kind cluster:
+Service customers. Both are built and deployed in the k3s cluster:
 
 | Customer | Surface it uses | Evidence |
 | --- | --- | --- |

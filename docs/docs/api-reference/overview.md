@@ -9,7 +9,7 @@ sidebar_position: 1
 
 | Interface | Source of truth | Notes |
 | --- | --- | --- |
-| REST | `apis/openapi.yaml` (OpenAPI 3.0.3, version 1.0.0) | Pages under *REST* are generated from the spec; do not edit them by hand. Servers: `http://localhost:8080` (local) and `http://localhost:8000/api/product-master` (kind cluster through Kong). The `Reports` paths name their own server, `http://localhost:8092` (`cmd/product-reports`). |
+| REST | `apis/openapi.yaml` (OpenAPI 3.0.3, version 1.0.0) | Pages under *REST* are generated from the spec; do not edit them by hand. Servers: `http://localhost:8080` (local) and `http://localhost:8000/api/product-master` (k3s cluster through Kong). The `Reports` paths name their own server, `http://localhost:8092` (`cmd/product-reports`). |
 | MCP | `internal/adapters/inbound/mcp` (registry golden `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`) | Read-only tools `get_product`, `list_products`, `get_product_classification`, `get_physical_profile`, `resolve_gtin`, `get_pack_levels` and the two write tools `declare_pack_level`, `retire_pack_level` ([ADR 0011](/docs/adr/0011-packaging-hierarchy-with-gs1-gtin) amends ADR 0005 for those two) on `cmd/mcp` (`:8090`, `/` and `/mcp`); [ADR 0005](/docs/adr/0005-mcp-server-adoption). |
 | Events | `apis/asyncapi.yaml` (AsyncAPI 2.6.0, version 1.1.0) | Summarised on the [event catalogue](/docs/api-reference/events). |
 
@@ -70,7 +70,7 @@ sidebar_position: 1
 collectors); it is not in the spec.
 
 :::caution Known issue: reports through Kong
-In the kind cluster, `http://localhost:8000/api/product-master/reports/*`
+In the k3s cluster, `http://localhost:8000/api/product-master/reports/*`
 returns `404`: warehouse-infra's reports route is shadowed by the
 `/api/product-master` route, so the request reaches `cmd/api`, which has no
 `/reports/*` path. The reports service works in-cluster (Service
