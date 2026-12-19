@@ -166,7 +166,8 @@ Feature: Packaging hierarchy with GS1 GTINs
     Then the response status is 404
     And the problem type is "pack-level-not-found"
 
-  # ADR 0017: top-down only; the refusal names the parent, changes nothing and is FINAL.
+  # ADR 0017: top-down only; the refusal names the parent, changes nothing and is RETRYABLE (ADR 0015):
+  # not stored, so the same key retires the each once the case is retired.
   Scenario: Retiring a level that an active level names as its child is refused until the parent is retired
     Given "SKU-1" has a case of 12 eaches with GTIN "24006381333935"
     When I POST "/products/SKU-1/pack-levels/EACH/retirements" with body '{"reason":"relabelled"}' and the Idempotency-Key "retire-each-1"
@@ -179,10 +180,8 @@ Feature: Packaging hierarchy with GS1 GTINs
     Then the response field "active" is "true"
     Given the POST "/products/SKU-1/pack-levels/CASE/retirements" with body '{"reason":"discontinued"}' has been accepted
     When I POST "/products/SKU-1/pack-levels/EACH/retirements" with body '{"reason":"relabelled"}' and the Idempotency-Key "retire-each-1"
-    Then the response status is 409
-    And the response header "Idempotency-Replayed" is "true"
-    When I POST "/products/SKU-1/pack-levels/EACH/retirements" with body '{"reason":"relabelled"}' and the Idempotency-Key "retire-each-2"
     Then the response status is 200
+    And the response has no header "Idempotency-Replayed"
     And the response field "active" is "false"
     And the outbox holds 5 messages
 

@@ -41,28 +41,17 @@ aggregate treats any other rule.
    `https://errors.product-master.warehouse-systems.dev/pack-level-in-use`,
    title "The pack level is the child of an active level; retire that level
    first", the referencing level(s) in `detail`.
-5. **Replay class FINAL** (ADR 0015 row `pack-level-in-use`): the refusal is
-   stored under its `Idempotency-Key` and replayed byte-identical with
-   `Idempotency-Replayed: true`.
+5. **Replay class RETRYABLE** (ADR 0015 row `pack-level-in-use`), by the
+   ADR 0015 rule: another request (retiring the active parent) clears the
+   refusal, so it is NOT stored under its `Idempotency-Key`. After the parent
+   is retired, the same request with the same key retries the real work and
+   retires the level (200), exactly like `pack-level-not-found` and
+   `pack-level-order` (`TestRetire_ReferencedLevelIs409PackLevelInUseRetryable`).
 6. **MCP and A2A.** `retire_pack_level` fails with the tool error
    `pack-level-in-use: ...`; the A2A catalogue maps the error to the same
    409 slug (A2A has no retire skill; the copy keeps one vocabulary).
 7. **No event.** A refusal emits nothing; the CloudEvents 1.0 catalogue
    (ADR 0004) is unchanged.
-
-## Judgement call: FINAL although the state can change
-
-ADR 0015 classifies a refusal as FINAL when it depends on the request alone or
-on one-way state, and RETRYABLE when another request can clear it. This refusal
-is cleared by another request (retiring the parent), so by the letter of
-ADR 0015 it would be RETRYABLE, like `pack-level-order`. The owner decided
-FINAL: the refusal is a deterministic verdict on THIS request against the
-hierarchy, its remedy is a different command (retire the parent), and a client
-that then retires the child again is making a new submit and sends a new key.
-Consequence: retrying the SAME key after retiring the parent replays the 409
-for the 7-day retention; a new key succeeds
-(`TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal`). Reversing this to
-RETRYABLE is a one-word change on the catalogue entry plus this row.
 
 ## Stored data that already violates the invariant
 
@@ -92,4 +81,4 @@ way is a separate owner decision.
 (`retirePackLevel` 409). Tests: `packaging_retire_in_use_test.go`, the model tests
 `TestProductModelProp`, `TestProductServiceModelProp` and
 `TestRetireIdempotencyModelProp` (outcome `retire:in-use` / `fresh:in-use`,
-`replay:409`), `features/packaging.feature`.
+`retry:in-use-cleared`), `features/packaging.feature`.

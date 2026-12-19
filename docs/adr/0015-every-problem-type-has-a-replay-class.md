@@ -108,7 +108,7 @@ other handler.
 | `pack-quantity-immutable` | FINAL | 409 | one-way state: the child/quantity of an active definition never changes (that is this very guard, `packaging_declare.go:71-72`); retiring the level turns a redeclare into `gtin-already-assigned`, never into success |
 | `pack-level-order` | RETRYABLE | 409 | mixed slug: a missing `childGtin` is the request alone (`packaging_declare.go:59-60`) but a child level not active yet is state another request clears (104-105); splitting is a recorded follow-up |
 | `pack-dimensions-below-contents` | RETRYABLE | 409 | the pack weight and the child's weight both move (declared dimensions, newer measurements; `packaging_declare.go:159`) |
-| `pack-level-in-use` | FINAL | 409 | owner decision ([ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md), 2026-12-19): a deterministic verdict on the retirement against the hierarchy (an active level names the target as its child); the remedy is a different command (retire the parent first) and the child's retirement is then a new submit under a new key. Not one-way state: the judgement call is recorded in ADR 0017 |
+| `pack-level-in-use` | RETRYABLE | 409 | the active parent that names the level as its child is retired by another request ([ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md)); the same key then retries and retires the level |
 | `concurrent-modification` | RETRYABLE | 409 | the optimistic-lock guard of the version-guarded `Save` (`writer.go` `persist`) |
 
 ## Judgement calls

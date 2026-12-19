@@ -22,8 +22,9 @@ import (
 // /products/{sku}/pack-levels/{level}/retirements (ADR 0015), driven through the real router over
 // the memory repository, outbox, unit of work and idempotency store with the real encoder. The model
 // keeps the active levels, the level history, the outbox row count and every key it predicts the
-// store keeps: a 2xx and a FINAL refusal (400, 409 pack-level-in-use) are stored, a RETRYABLE one
-// (404) is not. Retiring the EACH an active CASE names is refused (ADR 0017). A `retry`
+// store keeps: a 2xx and a FINAL refusal (400) are stored, a RETRYABLE one (404, 409
+// pack-level-in-use) is not. Retiring the EACH an active CASE names is refused (ADR 0017); `topDown`
+// retires the CASE and re-sends the refused request under its own key, which then retires the EACH. A `retry`
 // re-sends the previous request with the same key and body: a stored answer comes back
 // byte-identical with Idempotency-Replayed: true and no new outbox row; an unstored one re-executes.
 // `reuse` sends the previous key with another request on the same route: 409 idempotency-key-reused
@@ -53,6 +54,7 @@ type rtHarness struct {
 	store   *memory.IdempotencyStore
 	active  map[string]string // level -> GTIN
 	child   string            // the GTIN the active CASE names as its child (ADR 0017)
+	refused *rtRequest        // the last request refused pack-level-in-use (topDown clears it)
 	history map[string]bool
 	used    map[string]bool // GTINs ever declared
 	stored  map[string]rtStored
@@ -158,6 +160,28 @@ func (h *rtHarness) reuse(t *rapid.T) {
 	h.send(t, req)
 }
 
+// topDown clears the last pack-level-in-use refusal the operator's way: retire the CASE (a new
+// key), then send the refused request again under ITS key. The refusal was not stored, so the
+// model predicts a fresh execution that retires the EACH (when the key has not been stored since
+// by a `reuse`, and the EACH is still the CASE's child).
+func (h *rtHarness) topDown(t *rapid.T) {
+	if h.refused == nil {
+		return
+	}
+	refused := *h.refused
+	h.refused = nil
+	h.keys++
+	h.send(t, rtRequest{key: fmt.Sprintf("rt-%d", h.keys), path: "/products/SKU-1/pack-levels/CASE/retirements"})
+	_, stored := h.stored[refused.key]
+	_, eachActive := h.active["EACH"]
+	h.send(t, refused)
+	if !stored && eachActive {
+		if _, still := h.active["EACH"]; !still {
+			h.cov.ran("retry:in-use-cleared")
+		}
+	}
+}
+
 // predictFresh is what a first execution answers: status, reason of the Retired event ("" = none),
 // and whether the store keeps the answer.
 func (h *rtHarness) predictFresh(req rtRequest) (string, int, string, bool) {
@@ -179,7 +203,7 @@ func (h *rtHarness) predictFresh(req rtRequest) (string, int, string, bool) {
 	case len(reason) > 200:
 		return "invalid-reason", http.StatusBadRequest, "", true
 	case active && level == "EACH" && caseActive && h.child == h.active["EACH"]:
-		return "in-use", http.StatusConflict, "", true // FINAL (ADR 0017): stored and replayed
+		return "in-use", http.StatusConflict, "", false // RETRYABLE (ADR 0015, 0017): not stored
 	case active:
 		return "retired", http.StatusOK, reason, true
 	case h.history[level]:
@@ -213,6 +237,9 @@ func (h *rtHarness) send(t *rapid.T, req rtRequest) {
 	}
 	if stored {
 		h.stored[req.key] = rtStored{req: req, status: rec.Code, body: rec.Body.String()}
+	}
+	if label == "in-use" {
+		h.refused = &req
 	}
 	h.check(t)
 }
@@ -274,7 +301,7 @@ func (h *rtHarness) states() []string {
 func runRetireModel(t *testing.T, cov *modelCoverage) {
 	rapid.Check(t, func(t *rapid.T) {
 		h := newRTHarness(t, cov)
-		cov.repeat(t, map[string]func(*rapid.T){"declare": h.declare, "retire": h.retire, "retry": h.retry, "reuse": h.reuse}, h.check, h.states)
+		cov.repeat(t, map[string]func(*rapid.T){"declare": h.declare, "retire": h.retire, "retry": h.retry, "reuse": h.reuse, "topDown": h.topDown}, h.check, h.states)
 	})
 }
 
@@ -284,13 +311,13 @@ func TestRetireIdempotencyModelProp(t *testing.T) {
 	runRetireModel(t, nil)
 }
 
-// TestRetireIdempotencyModelPropCoverage: every first-execution outcome, a replay of a stored 200,
-// 400 and 409 pack-level-in-use, a re-executed 404 and a 409 reuse all happen at rapid's default
-// 100 checks.
+// TestRetireIdempotencyModelPropCoverage: every first-execution outcome, a replay of a stored 200
+// and 400, a re-executed 404 and 409 pack-level-in-use, a 409 reuse and a refused retirement that
+// the same key completes after the parent is retired all happen at rapid's default 100 checks.
 func TestRetireIdempotencyModelPropCoverage(t *testing.T) {
 	cov := newModelCoverage()
 	runRetireModel(t, cov)
-	for _, label := range []string{"fresh:invalid-level", "fresh:product-not-found", "fresh:invalid-reason", "fresh:retired", "fresh:already-retired", "fresh:level-not-found", "fresh:in-use", "replay:200", "replay:400", "replay:409", "reuse:409", "retry:re-executed"} {
+	for _, label := range []string{"fresh:invalid-level", "fresh:product-not-found", "fresh:invalid-reason", "fresh:retired", "fresh:already-retired", "fresh:level-not-found", "fresh:in-use", "replay:200", "replay:400", "reuse:409", "retry:re-executed", "retry:in-use-cleared"} {
 		cov.declare(label)
 	}
 	t.Logf("outcomes %v", cov.actions)

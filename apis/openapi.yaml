@@ -589,9 +589,9 @@ paths:
         an ACTIVE level of this product names as its `childGtin` is 409
         `pack-level-in-use` (the `detail` names the referencing level(s));
         retire the parent first. That refusal changes nothing, raises no event
-        and is stored under its `Idempotency-Key` like a 2xx (replay class
-        FINAL, ADR 0015): retrying the same key replays it, so the retirement
-        after the parent's is a new request with a new key.
+        and is NOT stored under its `Idempotency-Key` (replay class RETRYABLE,
+        ADR 0015): once the parent is retired, the same request with the same
+        key retires the level.
       tags: [Packaging]
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -1150,7 +1150,7 @@ components:
             $ref: "#/components/schemas/Problem"
           examples:
             packLevelInUse:
-              summary: An active parent names the level as its child (FINAL, replayed under the same key)
+              summary: An active parent names the level as its child (RETRYABLE, not stored; retire the parent, then retry with the same key)
               value: { type: https://errors.product-master.warehouse-systems.dev/pack-level-in-use, title: The pack level is the child of an active level; retire that level first, status: 409, detail: "pack level is the child of an active level: EACH 04006381333931 is the child of the active CASE 24006381333935; retire CASE first", instance: /products/SKU-1/pack-levels/EACH/retirements }
             concurrentModification:
               summary: Optimistic-concurrency conflict

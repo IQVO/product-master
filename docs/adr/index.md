@@ -31,7 +31,7 @@ change of decision is recorded in a new ADR that supersedes the old one.
 | [0014](./0014-agent-authority-levels-and-complete-mcp-surface.md) | Agent authority levels and complete MCP surface: every tool/skill declares L1 or L3, the handler is stateless (2026-07-28), one resource + one prompt | Accepted (2026-11-02); additive |
 | [0015](./0015-every-problem-type-has-a-replay-class.md) | Every problem type has a replay class; a RETRYABLE refusal is not stored (amends 0013 item 2) | Accepted (2026-11-20); additive |
 | [0016](./0016-the-analytics-consumer-waits-for-its-topic-before-joining.md) | The analytics consumer waits for its topic to exist before joining its group (topic metadata poll, no upper bound, clean cancel; `/readyz` unchanged) | Accepted (2026-12-13); additive; leaves 0010 decision 5 unchanged |
-| [0017](./0017-retiring-a-referenced-pack-level-is-refused.md) | Retiring a pack level that an active level names as its child is refused (`409 pack-level-in-use`, FINAL; top-down only, no cascade) | Accepted (2026-12-19); amends 0011 (new invariant), adds one row to 0015 |
+| [0017](./0017-retiring-a-referenced-pack-level-is-refused.md) | Retiring a pack level that an active level names as its child is refused (`409 pack-level-in-use`, RETRYABLE; top-down only, no cascade) | Accepted (2026-12-19); amends 0011 (new invariant), adds one row to 0015 |
 
 ## Where each decision lives in the code
 

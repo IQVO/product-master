@@ -237,7 +237,7 @@ describe("retiring a pack level", () => {
     expect(alert).toHaveTextContent("(HTTP 409)");
   });
 
-  it("explains pack-level-in-use and sends the next submit under a new key", async () => {
+  it("explains pack-level-in-use, and a retry of the same submit reuses its Idempotency-Key", async () => {
     let n = 0;
     const api = routes({
       "POST /products/SKU-1/pack-levels/EACH/retirements": () =>
@@ -259,7 +259,7 @@ describe("retiring a pack level", () => {
     await screen.findByText(/retired \(version 5\)/);
     const keys = api.to("POST /products/SKU-1/pack-levels/EACH/retirements").map((c) => c.headers["Idempotency-Key"]);
     expect(keys).toHaveLength(2);
-    expect(keys[0]).not.toEqual(keys[1]);
+    expect(keys[0]).toEqual(keys[1]); // RETRYABLE (ADR 0015): the service did not store the 409
   });
 
   it("explains pack-level-not-found", async () => {

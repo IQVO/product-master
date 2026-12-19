@@ -34,10 +34,11 @@ func TestRetire_ReplayIsByteIdenticalAndMarked(t *testing.T) {
 	}
 }
 
-// TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal: retiring the EACH an active CASE names
-// is 409 pack-level-in-use naming the CASE (ADR 0017); the refusal is FINAL, so the same key
-// replays it byte-identical even after the CASE is retired, and a new key then retires the EACH.
-func TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal(t *testing.T) {
+// TestRetire_ReferencedLevelIs409PackLevelInUseRetryable: retiring the EACH an active CASE names
+// is 409 pack-level-in-use naming the CASE (ADR 0017); the refusal is RETRYABLE (ADR 0015), so it is
+// not stored: the same key re-executes (still 409, not replayed), and once the CASE is retired the
+// same key retires the EACH (200), after which that 200 is what the key replays.
+func TestRetire_ReferencedLevelIs409PackLevelInUseRetryable(t *testing.T) {
 	f := retireFixture(t)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/CASE", `{"gtin":"24006381333935","childGtin":"04006381333931","qtyOfChild":12}`, http.StatusCreated)
 	first := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
@@ -52,16 +53,18 @@ func TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal(t *testing.T) {
 		}
 	}
 	again := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
-	if again.status != first.status || again.raw != first.raw || again.replayed != "true" {
-		t.Fatalf("replay = %d replayed=%q %s, want the stored 409", again.status, again.replayed, again.raw)
+	expectProblem(t, again, http.StatusConflict, "pack-level-in-use")
+	if again.replayed != "" {
+		t.Fatalf("a RETRYABLE refusal was replayed: %q %s", again.replayed, again.raw)
 	}
 	f.mustDo(t, http.MethodPost, "/products/SKU-1/pack-levels/CASE/retirements", "", http.StatusOK)
-	stillStored := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
-	if stillStored.raw != first.raw || stillStored.replayed != "true" {
-		t.Fatalf("after the CASE retired the same key = %d replayed=%q %s, want the FINAL 409 replayed", stillStored.status, stillStored.replayed, stillStored.raw)
+	retried := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if retried.status != http.StatusOK || retried.replayed != "" || retried.body["active"] != false || retried.body["level"] != "EACH" {
+		t.Fatalf("the same key after the CASE retired = %d replayed=%q %s, want a fresh 200 retiring the EACH", retried.status, retried.replayed, retried.raw)
 	}
-	if r := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-2")); r.status != http.StatusOK || r.body["active"] != false {
-		t.Fatalf("a new key after top-down retirement = %d %s, want 200 retired", r.status, r.raw)
+	replay := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if replay.raw != retried.raw || replay.replayed != "true" {
+		t.Fatalf("the stored 200 = %d replayed=%q %s", replay.status, replay.replayed, replay.raw)
 	}
 }
 
@@ -79,9 +82,12 @@ func TestRetire_KeyProblems(t *testing.T) {
 func TestRetire_SameKeyDifferentRequestIs409(t *testing.T) {
 	f := retireFixture(t)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/INNER", `{"gtin":"14006381333938","childGtin":"04006381333931","qtyOfChild":6,"isOrderable":true}`, http.StatusCreated)
-	f.doWith(t, http.MethodPost, retirePath, `{"reason":"a"}`, key("k-2"))
-	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, `{"reason":"b"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
-	expectProblem(t, f.doWith(t, http.MethodPost, "/products/SKU-1/pack-levels/INNER/retirements", `{"reason":"a"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
+	const innerPath = "/products/SKU-1/pack-levels/INNER/retirements" // the INNER is no level's child (ADR 0017)
+	if r := f.doWith(t, http.MethodPost, innerPath, `{"reason":"a"}`, key("k-2")); r.status != http.StatusOK {
+		t.Fatalf("first = %d %s, want a stored 200", r.status, r.raw)
+	}
+	expectProblem(t, f.doWith(t, http.MethodPost, innerPath, `{"reason":"b"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
+	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, `{"reason":"a"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
 }
 
 func TestRetire_Final4xxIsCachedRetryable4xxAnd5xxAreNot(t *testing.T) {

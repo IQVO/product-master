@@ -41,11 +41,7 @@ export function RetirePackLevelPanel({
       setDone(`${packLabel(res.level, res.unitsPerPack)} (${res.gtin}) retired (version ${res.version}).`);
       onRetired();
     } catch (err) {
-      const e = toApiError(err);
-      // pack-level-in-use is stored under its key (FINAL): once the parent is retired, the next
-      // submit is a new request and needs a new key, or it would replay the refusal.
-      if (e.slug === "pack-level-in-use") keyRef.current = crypto.randomUUID();
-      setProblem(e);
+      setProblem(toApiError(err));
     } finally {
       setSaving(false);
     }

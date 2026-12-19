@@ -196,7 +196,7 @@ from search results on 2026-10-23 and were not machine-verified.
 [ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md) adds a
 `RetirePackLevel` invariant to the table in D2: `ErrPackLevelInUse` — a level
 that an ACTIVE level of the same product names as its child cannot be retired;
-retire the parent first (REST `409 pack-level-in-use`, FINAL replay class). No
+retire the parent first (REST `409 pack-level-in-use`, RETRYABLE replay class). No
 cascade, no event on the refusal. Stored data that already holds an active level
 over a retired child still loads (no migration). The Decision text above is
 unchanged; superseding via `DeclarePackLevel` (G7) is unchanged too.
