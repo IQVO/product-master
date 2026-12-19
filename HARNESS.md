@@ -53,7 +53,7 @@ CI job still fails its check when red, and a red check is never merged.
 | `bdd` (godog/Gherkin, `features/`) | behaviour | computational | PR, push; `make check-all` | yes (required) | seconds |
 | `arch-test` (`internal/architecture` fitness tests) | architecture fitness | computational | PR, push; `make check-fast`, `make check-all` | yes (required) | seconds |
 | `integration` (`-tags=integration`, testcontainers) | behaviour | computational | PR, push | yes (required) | minutes |
-| `mutation-fast` (gremlins on `internal/domain/product`, thresholds in `.gremlins.yaml`) | maintainability | computational | PR, push | yes (required) | ~1 min |
+| `mutation-fast` (`make mutation`: gremlins per class-A package of `internal/domain`, today `product`; thresholds in `.gremlins.yaml`, MUTATION.md) | maintainability | computational | PR, push | yes (required) | ~5-10 min |
 | `mutation` (gremlins, full `internal/domain`) | maintainability | computational | weekly schedule, dispatch | no — opens/closes a `harness:red` issue | tens of minutes |
 | `vuln` (govulncheck) | maintainability | computational | PR, push | yes (required) | seconds |
 | `api-lint` (Spectral on `apis/openapi.yaml` and `apis/asyncapi.yaml`, fail on warn) | maintainability | computational | PR, push | yes (required) | seconds |

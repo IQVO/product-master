@@ -177,16 +177,19 @@ jobs:
   # ============================================================
   # CLASSIFICATION: TEST QUALITY (MUTATION TESTING, fast subset)
   # ============================================================
-  # Fast, BLOCKING mutation subset: runs on every push/PR so a drop in test
-  # quality (tests that execute but stop asserting) is caught immediately.
-  # Subset = ./internal/domain/product, the Product aggregate. It is the whole
-  # domain layer today (all 66 domain mutants, 66 killed, measured
-  # 2026-10-13) and completes in well under a minute. Thresholds/workers/timeout come from .gremlins.yaml,
-  # so this job, the scheduled `mutation` job (scheduled.yml) and `make mutation` all
-  # agree. The exhaustive run stays in the `mutation` job.
+  # BLOCKING mutation set: runs on every push/PR so a drop in test quality
+  # (tests that execute but stop asserting) is caught immediately. It runs
+  # `make mutation`, which loops gremlins over MUTATION_FAST_PKGS (every
+  # class-A aggregate package under internal/domain, PBT.md "Model-based
+  # coverage"; today ./internal/domain/product, 148 mutants, 100% / 100%,
+  # MUTATION.md) and fails on the first package below .gremlins.yaml's
+  # thresholds. ulimit -v caps a runaway mutant (an unbounded append loop)
+  # instead of letting it exhaust the runner. Thresholds/workers/timeout come
+  # from .gremlins.yaml, so this job, the scheduled `mutation` job
+  # (scheduled.yml) and `make mutation` all agree.
   mutation-fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -194,8 +197,10 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (fast subset — product aggregate)
-        run: gremlins unleash ./internal/domain/product
+      - name: Mutation testing (every class-A aggregate package)
+        run: |
+          ulimit -v 4000000
+          make mutation
 
   # ============================================================
   # CLASSIFICATION: LINTERS & STATIC ANALYSIS (API contracts)
