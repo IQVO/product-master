@@ -191,6 +191,16 @@ from search results on 2026-10-23 and were not machine-verified.
 - [17] Case pack vs eaches (GTIN mix-ups): [https://queenssurgical.net/post/case-pack-vs-eaches](https://queenssurgical.net/post/case-pack-vs-eaches)
 - [18] Inventory UoM and case-pack conversions: [https://oceanportlink.com/blog/inventory-unit-of-measure-case-pack-control](https://oceanportlink.com/blog/inventory-unit-of-measure-case-pack-control)
 
+## Addendum 2026-12-19: retirement is top-down only
+
+[ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md) adds a
+`RetirePackLevel` invariant to the table in D2: `ErrPackLevelInUse` — a level
+that an ACTIVE level of the same product names as its child cannot be retired;
+retire the parent first (REST `409 pack-level-in-use`, RETRYABLE replay class). No
+cascade, no event on the refusal. Stored data that already holds an active level
+over a retired child still loads (no migration). The Decision text above is
+unchanged; superseding via `DeclarePackLevel` (G7) is unchanged too.
+
 ## Addendum 2026-11-13: current state
 
 - The Status above is out of date: the decision is built (PR #61 `70d8eac`, web screen PR #62). `DeclarePackLevel`, `RetirePackLevel` and `RecordPackLevelMeasurement` are in `internal/application/usecases/pack_levels.go`; the routes `listPackLevels`, `declarePackLevel`, `retirePackLevel`, `recordPackLevelMeasurement` (`PUT .../measured`) and `resolveGtin` are in `apis/openapi.yaml`; the MCP tools `declare_pack_level` and `retire_pack_level` are in `internal/adapters/inbound/mcp/tools.go`.

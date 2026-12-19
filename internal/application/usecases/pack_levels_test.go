@@ -243,6 +243,19 @@ func TestDeclarePackLevel_InfrastructureErrorsPropagate(t *testing.T) {
 	}
 }
 
+// TestRetirePackLevel_AReferencedLevelIsRefusedAndSavesNothing: ADR 0017, top-down only.
+func TestRetirePackLevel_AReferencedLevelIsRefusedAndSavesNothing(t *testing.T) {
+	h := newHarness()
+	h.registered("SKU-1")
+	declare(t, h, "SKU-1", eachInput())
+	declare(t, h, "SKU-1", caseInput(gtinCase, 12))
+	saves, rows := len(h.repo.saves), len(h.outbox.types())
+	_, err := (&usecases.RetirePackLevel{Writer: h.writer}).Handle(context.Background(), usecases.RetirePackLevelCommand{SKU: "SKU-1", Level: "EACH"})
+	if !errors.Is(err, product.ErrPackLevelInUse) || len(h.repo.saves) != saves || len(h.outbox.types()) != rows {
+		t.Fatalf("err=%v saves %d->%d outbox %d->%d", err, saves, len(h.repo.saves), rows, len(h.outbox.types()))
+	}
+}
+
 func TestRetirePackLevel(t *testing.T) {
 	h := newHarness()
 	h.registered("SKU-1")

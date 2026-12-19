@@ -98,6 +98,7 @@ var problemCatalogue = []struct {
 	{product.ErrPackQuantityImmutable, catalogued{http.StatusConflict, "pack-quantity-immutable", "The content quantity of an active pack level cannot change; declare a new GTIN at that level"}},
 	{product.ErrPackLevelOrder, catalogued{http.StatusConflict, "pack-level-order", "A pack level needs an active child level that is lower than it"}},
 	{product.ErrPackDimensionsBelowContents, catalogued{http.StatusConflict, "pack-dimensions-below-contents", "The pack weighs less than its contents"}},
+	{product.ErrPackLevelInUse, catalogued{http.StatusConflict, "pack-level-in-use", "The pack level is the child of an active level; retire that level first"}},
 	{repository.ErrConcurrentModification, catalogued{http.StatusConflict, "concurrent-modification", "The resource was modified by another request; re-fetch the latest version and retry"}},
 }
 
