@@ -21,7 +21,7 @@ Procedure:
 3. A GTIN is 8, 12, 13 or 14 digits with a valid mod-10 check digit, as printed on the barcode; indicator digit 9 (variable measure) is rejected. A GTIN identifies exactly one (sku, level) fleet-wide: a GTIN already assigned elsewhere fails with gtin-already-assigned — never "make one up"; ask for the real code.
 4. Declared dims (length_mm, width_mm, height_mm, weight_g of ONE pack) are optional but when given must fit the contents; pack-dimensions-below-contents means the numbers are wrong, not that the rule is negotiable.
 5. Repeating an identical declaration changes nothing (idempotent). The content quantity of an ACTIVE level never changes: pack-quantity-immutable means a new quantity needs a NEW GTIN at that level, which end-dates the old one (kept, reason superseded). Confirm with the human before superseding an active level.
-6. To end-date a level, call retire_pack_level(sku, level, reason). The GTIN keeps resolving with active false and is never reassigned. Retiring never cascades: levels above must be re-declared explicitly.
+6. To end-date a level, call retire_pack_level(sku, level, reason). The GTIN keeps resolving with active false and is never reassigned. Retiring never cascades and is top-down only: pack-level-in-use means an ACTIVE level above names this one as its child, so retire that parent first (confirm with the human), then this level.
 
 Interpretation:
 - pack-level-order means you tried to skip a level or reference an inactive child: fix the order, do not retry the same call.

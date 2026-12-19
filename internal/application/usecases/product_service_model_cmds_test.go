@@ -269,6 +269,9 @@ func (m *svcModel) predictRetire(sku, level, reason string) (string, []svcEvent,
 		return "retire:invalid-reason", nil, product.ErrInvalidReason
 	}
 	if l := m.active(sku, level); l != nil {
+		if slices.ContainsFunc(m.levels, func(p *svcLevel) bool { return p.sku == sku && p.active && p.child == l.gtin }) {
+			return "retire:in-use", nil, product.ErrPackLevelInUse // ADR 0017: an active parent names it; top-down only
+		}
 		l.active = false
 		p.version++
 		return "retire:ok", []svcEvent{{name: "ProductPackLevelRetired", sku: sku, version: p.version, data: map[string]any{"reason": reason, "level": level, "gtin": l.gtin}}}, nil

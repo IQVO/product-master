@@ -90,6 +90,11 @@ the matching property and shrank (`product-master-handmut.py` in the wave scratc
 
 ## Observations
 
-- RetirePackLevel retires a level even while a higher ACTIVE level names it as its child (retiring EACH leaves an
-  active CASE over a retired EACH); declaring a new level over a retired child is refused (ErrPackLevelOrder). The
-  models follow the code; whether retirement should cascade or be refused is the owner's call (ADR 0011), no change.
+- Resolved (owner decision 2026-12-19, ADR 0017): RetirePackLevel used to retire a level even while a higher ACTIVE
+  level named it as its child (retiring EACH left an active CASE over a retired EACH). It now refuses with
+  ErrPackLevelInUse (REST 409 `pack-level-in-use`, RETRYABLE per ADR 0015: not stored, the same key retries once the
+  parent is retired); retirement is top-down only, never a cascade. The models predict the refusal: `retire:in-use` in
+  TestProductModelProp and TestProductServiceModelProp, `fresh:in-use` and `retry:in-use-cleared` (the same key retires
+  the EACH after the CASE is retired) in TestRetireIdempotencyModelProp (all required by their coverage twins).
+- Superseding an ACTIVE level with a new GTIN (DeclarePackLevel) still end-dates it while a level above may name it
+  (ADR 0011 G7); unchanged, a separate owner decision (ADR 0017 follow-up).

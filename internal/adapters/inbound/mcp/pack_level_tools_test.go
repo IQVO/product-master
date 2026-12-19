@@ -104,6 +104,11 @@ func TestRetirePackLevel(t *testing.T) {
 	h.declareEachAndCase(t)
 	before := len(h.outbox.Messages())
 
+	// ADR 0017: the EACH the active CASE names is refused, top-down only, and writes nothing.
+	failWith(t, h.session, "retire_pack_level", map[string]any{"sku": "SKU-1", "level": "EACH"}, "pack-level-in-use")
+	if len(h.outbox.Messages()) != before {
+		t.Fatalf("a refused retirement wrote %d outbox rows", len(h.outbox.Messages())-before)
+	}
 	got := h.ok(t, "retire_pack_level", map[string]any{"sku": "SKU-1", "level": "CASE", "reason": "discontinued"})
 	pl, _ := got["pack_level"].(map[string]any)
 	if got["version"] != 4.0 || pl["active"] != false || pl["gtin"] != "24006381333935" || pl["effective_to"] == nil {

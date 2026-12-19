@@ -2,6 +2,7 @@ package product
 
 import (
 	"fmt"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -178,6 +179,9 @@ func (p *Product) knownWeight(d PackLevelDef) (int64, bool) {
 // RetirePackLevel end-dates the active definition at level. The definition is
 // kept (effectiveTo), never deleted. A level with no active definition is
 // no change when it has history, ErrPackLevelNotFound when it never had any.
+// An active definition that an ACTIVE level of this product names as its
+// child is ErrPackLevelInUse (ADR 0017): retirement never cascades, the
+// parent is retired first (top-down), and nothing changes on a refusal.
 func (p *Product) RetirePackLevel(level PackLevel, reason string, now time.Time) ([]Event, error) {
 	if level.rank() == 0 {
 		return nil, fmt.Errorf("%w: %q", ErrInvalidPackLevel, string(level))
@@ -192,7 +196,21 @@ func (p *Product) RetirePackLevel(level PackLevel, reason string, now time.Time)
 		}
 		return nil, fmt.Errorf("%w: %s", ErrPackLevelNotFound, level)
 	}
+	target := p.packaging.defs[i]
+	if parents := p.packaging.activeParentsOf(target.gtin); len(parents) > 0 {
+		return nil, fmt.Errorf("%w: %s %s is the child of the active %s; retire %s first",
+			ErrPackLevelInUse, level, target.gtin, strings.Join(parents, ", "), strings.Join(levelsOf(parents), ", "))
+	}
 	return []Event{p.endDate(i, reason, now)}, nil
+}
+
+// levelsOf keeps the level of each "LEVEL GTIN" name.
+func levelsOf(names []string) []string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i], _, _ = strings.Cut(n, " ")
+	}
+	return out
 }
 
 func validateReason(reason string) error {
