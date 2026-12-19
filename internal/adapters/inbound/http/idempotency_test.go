@@ -34,6 +34,37 @@ func TestRetire_ReplayIsByteIdenticalAndMarked(t *testing.T) {
 	}
 }
 
+// TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal: retiring the EACH an active CASE names
+// is 409 pack-level-in-use naming the CASE (ADR 0017); the refusal is FINAL, so the same key
+// replays it byte-identical even after the CASE is retired, and a new key then retires the EACH.
+func TestRetire_ReferencedLevelIs409PackLevelInUseStoredFinal(t *testing.T) {
+	f := retireFixture(t)
+	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/CASE", `{"gtin":"24006381333935","childGtin":"04006381333931","qtyOfChild":12}`, http.StatusCreated)
+	first := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	expectProblem(t, first, http.StatusConflict, "pack-level-in-use")
+	if d := first.body["detail"].(string); first.replayed != "" || !strings.Contains(d, "CASE 24006381333935") || !strings.Contains(d, "retire CASE first") {
+		t.Fatalf("first = replayed %q detail %q: it must name the referencing CASE", first.replayed, d)
+	}
+	levels := f.mustDo(t, http.MethodGet, "/products/SKU-1/pack-levels", "", http.StatusOK)
+	for _, it := range levels.body["items"].([]any) {
+		if it.(map[string]any)["active"] != true {
+			t.Fatalf("a refused retirement changed a level: %v", it)
+		}
+	}
+	again := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if again.status != first.status || again.raw != first.raw || again.replayed != "true" {
+		t.Fatalf("replay = %d replayed=%q %s, want the stored 409", again.status, again.replayed, again.raw)
+	}
+	f.mustDo(t, http.MethodPost, "/products/SKU-1/pack-levels/CASE/retirements", "", http.StatusOK)
+	stillStored := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if stillStored.raw != first.raw || stillStored.replayed != "true" {
+		t.Fatalf("after the CASE retired the same key = %d replayed=%q %s, want the FINAL 409 replayed", stillStored.status, stillStored.replayed, stillStored.raw)
+	}
+	if r := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-2")); r.status != http.StatusOK || r.body["active"] != false {
+		t.Fatalf("a new key after top-down retirement = %d %s, want 200 retired", r.status, r.raw)
+	}
+}
+
 func TestRetire_KeyProblems(t *testing.T) {
 	f := retireFixture(t)
 	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, "", nil), http.StatusBadRequest, "idempotency-key-required")
@@ -127,6 +158,7 @@ func TestRetiredRoutesAreGone(t *testing.T) {
 func TestListPackLevels_WalksEveryPage(t *testing.T) {
 	f := retireFixture(t)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/INNER", `{"gtin":"14006381333938","childGtin":"04006381333931","qtyOfChild":6,"isOrderable":true}`, http.StatusCreated)
+	f.mustDo(t, http.MethodPost, "/products/SKU-1/pack-levels/INNER/retirements", "", http.StatusOK) // top-down (ADR 0017)
 	f.mustDo(t, http.MethodPost, retirePath, "", http.StatusOK)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/EACH", `{"gtin":"04006381333948","isOrderable":true}`, http.StatusOK)
 

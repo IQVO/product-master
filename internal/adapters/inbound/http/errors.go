@@ -167,6 +167,11 @@ var problemCatalogue = []catalogueEntry{
 	// a child level not active yet is state another request clears (104-105); one class per
 	// slug, so RETRYABLE; splitting is a recorded follow-up (ADR 0015).
 	{product.ErrPackLevelOrder, problem{http.StatusConflict, "pack-level-order", "A pack level needs an active child level that is lower than it"}, replayRetryable},
+	// Owner decision (2026-12-19, ADR 0017): the refusal is a deterministic verdict on the
+	// request against the hierarchy (an active parent names the level as its child) and its
+	// remedy is a DIFFERENT command (retire the parent first, top-down); the same retirement is
+	// then a new submit under a new key. Not one-way state: a judgement call recorded in ADR 0017.
+	{product.ErrPackLevelInUse, problem{http.StatusConflict, "pack-level-in-use", "The pack level is the child of an active level; retire that level first"}, replayFinal},
 	// The pack weight and the child's weight both move (declared dimensions, newer
 	// measurements), so the check's verdict can change (packaging_declare.go:159).
 	{product.ErrPackDimensionsBelowContents, problem{http.StatusConflict, "pack-dimensions-below-contents", "The pack weighs less than its contents"}, replayRetryable},

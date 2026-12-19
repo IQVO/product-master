@@ -10,7 +10,8 @@ import { PACK_PROBLEM_LEADS } from "./packagingCopy";
 /**
  * Confirms and sends POST /products/{sku}/pack-levels/{level}/retirements. Retiring
  * end-dates the level: its GTIN stays resolvable (inactive) and is never
- * assigned again, and the levels ABOVE it are not retired by this call. The
+ * assigned again. Retirement is top-down (ADR 0017): a level that an active
+ * level above contains is refused with pack-level-in-use, never cascaded. The
  * panel stays on screen after success so the confirmation is readable.
  */
 export function RetirePackLevelPanel({
@@ -40,7 +41,11 @@ export function RetirePackLevelPanel({
       setDone(`${packLabel(res.level, res.unitsPerPack)} (${res.gtin}) retired (version ${res.version}).`);
       onRetired();
     } catch (err) {
-      setProblem(toApiError(err));
+      const e = toApiError(err);
+      // pack-level-in-use is stored under its key (FINAL): once the parent is retired, the next
+      // submit is a new request and needs a new key, or it would replay the refusal.
+      if (e.slug === "pack-level-in-use") keyRef.current = crypto.randomUUID();
+      setProblem(e);
     } finally {
       setSaving(false);
     }
@@ -50,8 +55,8 @@ export function RetirePackLevelPanel({
     <Form label={`Retire ${def.level}`} onSubmit={submit}>
       <div style={{ fontSize: "var(--wh-font-size-sm)" }}>
         Retire <strong>{packLabel(def.level, def.unitsPerPack)}</strong> (GTIN <code>{def.gtin}</code>)? The GTIN keeps
-        resolving as retired and is never reused. Levels above it are not retired; retire them yourself if they
-        should go too.
+        resolving as retired and is never reused. Levels above it are not retired: a level that an active level
+        above still contains cannot be retired until that level is retired first.
       </div>
       <FormRow>
         <TextField

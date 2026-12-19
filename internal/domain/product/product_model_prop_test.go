@@ -408,6 +408,8 @@ func (h *pmHarness) retireAt(t *rapid.T, level PackLevel, reason string) {
 		h.expect(t, "retire:invalid-level", events, err, ErrInvalidPackLevel, nil, next)
 	case !pmValidText(reason, MaxReasonChars, false):
 		h.expect(t, "retire:invalid-reason", events, err, ErrInvalidReason, nil, next)
+	case next.active(level) != nil && next.activeParentOf(next.active(level)):
+		h.expect(t, "retire:in-use", events, err, ErrPackLevelInUse, nil, next)
 	case next.active(level) != nil:
 		ev := next.endDate(next.active(level), reason, now)
 		h.expect(t, "retire:ok", events, err, nil, []Event{ev}, next)
@@ -416,6 +418,12 @@ func (h *pmHarness) retireAt(t *rapid.T, level PackLevel, reason string) {
 	default:
 		h.expect(t, "retire:notfound", events, err, ErrPackLevelNotFound, nil, next)
 	}
+}
+
+// activeParentOf: an active level of the model names l as its child (ADR 0017: retirement is
+// refused then, top-down only).
+func (m *pmModel) activeParentOf(l *pmLevel) bool {
+	return slices.ContainsFunc(m.levels, func(p *pmLevel) bool { return p.to == nil && p.child == l.gtin })
 }
 
 // endDate closes l in the model and answers the Retired event.
@@ -668,7 +676,7 @@ func TestProductModelPropCoverage(t *testing.T) {
 		"declare:new", "declare:supersede", "declare:change", "declare:noop",
 		"declare:invalid-level", "declare:invalid-gtin", "declare:variable-measure", "declare:quantity",
 		"declare:order", "declare:assigned", "declare:immutable", "declare:below-contents",
-		"retire:ok", "retire:noop", "retire:notfound", "retire:invalid-level", "retire:invalid-reason",
+		"retire:ok", "retire:in-use", "retire:noop", "retire:notfound", "retire:invalid-level", "retire:invalid-reason",
 		"packmeasure:ok", "packmeasure:noop", "packmeasure:stale", "packmeasure:notfound", "packmeasure:below", "packmeasure:invalid-level",
 	} {
 		cov.declare(label)

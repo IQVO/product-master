@@ -35,6 +35,7 @@ var errorCatalogue = []struct {
 	{product.ErrPackQuantityImmutable, "pack-quantity-immutable"},
 	{product.ErrPackLevelOrder, "pack-level-order"},
 	{product.ErrPackDimensionsBelowContents, "pack-dimensions-below-contents"},
+	{product.ErrPackLevelInUse, "pack-level-in-use"},
 	{repository.ErrConcurrentModification, "concurrent-modification"},
 }
 

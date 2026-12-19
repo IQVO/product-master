@@ -11,6 +11,10 @@ Date: 2026-11-20 · Fleet decision (owner, 2026-11-18). Standard:
 and `docs/idempotency-replay-classes.md`. Amends item 2 of ADR 0013 (a dated
 pointer is added there; its Decision text is unchanged).
 
+Row `pack-level-in-use` added 2026-12-19 by
+[ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md), as the
+Consequences below require for a new problem type; nothing else changed.
+
 ## Context
 
 ADR 0013 put the one `POST` (`/products/{sku}/pack-levels/{level}/retirements`)
@@ -104,6 +108,7 @@ other handler.
 | `pack-quantity-immutable` | FINAL | 409 | one-way state: the child/quantity of an active definition never changes (that is this very guard, `packaging_declare.go:71-72`); retiring the level turns a redeclare into `gtin-already-assigned`, never into success |
 | `pack-level-order` | RETRYABLE | 409 | mixed slug: a missing `childGtin` is the request alone (`packaging_declare.go:59-60`) but a child level not active yet is state another request clears (104-105); splitting is a recorded follow-up |
 | `pack-dimensions-below-contents` | RETRYABLE | 409 | the pack weight and the child's weight both move (declared dimensions, newer measurements; `packaging_declare.go:159`) |
+| `pack-level-in-use` | FINAL | 409 | owner decision ([ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md), 2026-12-19): a deterministic verdict on the retirement against the hierarchy (an active level names the target as its child); the remedy is a different command (retire the parent first) and the child's retirement is then a new submit under a new key. Not one-way state: the judgement call is recorded in ADR 0017 |
 | `concurrent-modification` | RETRYABLE | 409 | the optimistic-lock guard of the version-guarded `Save` (`writer.go` `persist`) |
 
 ## Judgement calls

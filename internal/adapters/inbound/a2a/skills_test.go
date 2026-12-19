@@ -560,6 +560,7 @@ func TestProblemCatalogue(t *testing.T) {
 		{product.ErrPackQuantityImmutable, 409, "pack-quantity-immutable"},
 		{product.ErrPackLevelOrder, 409, "pack-level-order"},
 		{product.ErrPackDimensionsBelowContents, 409, "pack-dimensions-below-contents"},
+		{product.ErrPackLevelInUse, 409, "pack-level-in-use"},
 		{repository.ErrConcurrentModification, 409, "concurrent-modification"},
 		{errors.New("boom"), 500, "internal-error"},
 	}
