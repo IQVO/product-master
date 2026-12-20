@@ -199,7 +199,7 @@ describe("retiring a pack level", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Retire CASE 24006381333935" }));
     const f = form("Retire CASE");
-    expect(f.getByText(/Levels above it are not retired/)).toBeInTheDocument();
+    expect(f.getByText(/Levels above it are not retired: a level that an active level/)).toBeInTheDocument();
     await user.type(f.getByLabelText("Reason"), "discontinued");
     await user.click(f.getByRole("button", { name: "Retire CASE" }));
     expect(await screen.findByText(/Case of 12 eaches \(24006381333935\) retired \(version 4\)/)).toBeInTheDocument();
@@ -235,6 +235,31 @@ describe("retiring a pack level", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Nothing was saved: reload and try again.");
     expect(alert).toHaveTextContent("(HTTP 409)");
+  });
+
+  it("explains pack-level-in-use, and a retry of the same submit reuses its Idempotency-Key", async () => {
+    let n = 0;
+    const api = routes({
+      "POST /products/SKU-1/pack-levels/EACH/retirements": () =>
+        n++ === 0
+          ? problem(409, "pack-level-in-use", "The pack level is the child of an active level; retire that level first", "EACH 04006381333931 is the child of the active CASE 24006381333935; retire CASE first")
+          : json({ sku: "SKU-1", version: 5, ...EACH_LEVEL, active: false }),
+    });
+    mount();
+    await screen.findByRole("table");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Retire EACH 04006381333931" }));
+    const f = form("Retire EACH");
+    expect(f.getByText(/cannot be retired until that level is retired first/)).toBeInTheDocument();
+    await user.click(f.getByRole("button", { name: "Retire EACH" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Retire that level first (top-down)");
+    expect(alert).toHaveTextContent("retire CASE first");
+    await user.click(f.getByRole("button", { name: "Retire EACH" }));
+    await screen.findByText(/retired \(version 5\)/);
+    const keys = api.to("POST /products/SKU-1/pack-levels/EACH/retirements").map((c) => c.headers["Idempotency-Key"]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toEqual(keys[1]); // RETRYABLE (ADR 0015): the service did not store the 409
   });
 
   it("explains pack-level-not-found", async () => {

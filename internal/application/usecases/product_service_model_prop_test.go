@@ -360,7 +360,7 @@ var svcRequired = []string{
 	"measure:ok", "measure:noop", "measure:stale", "measure:future", "measure:invalid", "measure:not-found",
 	"declare:new", "declare:supersede", "declare:noop", "declare:other-sku", "declare:assigned", "declare:immutable",
 	"declare:order", "declare:shape", "declare:invalid-input", "declare:not-found",
-	"retire:ok", "retire:noop", "retire:none", "retire:invalid-reason", "retire:invalid-level", "retire:not-found",
+	"retire:ok", "retire:in-use", "retire:noop", "retire:none", "retire:invalid-reason", "retire:invalid-level", "retire:not-found",
 	"packmeasure:ok", "packmeasure:noop", "packmeasure:stale", "packmeasure:below", "packmeasure:none", "packmeasure:invalid", "packmeasure:not-found",
 	"retry:sent",
 }

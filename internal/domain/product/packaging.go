@@ -48,6 +48,10 @@ var (
 	ErrInvalidPackLevel = errors.New("pack level must be EACH, INNER, CASE or PALLET")
 	// ErrPackLevelNotFound is returned when the product has no (active) definition at a level.
 	ErrPackLevelNotFound = errors.New("pack level not found")
+	// ErrPackLevelInUse is returned when RetirePackLevel targets a level that an ACTIVE level of the
+	// same product still names as its child: retirement never cascades and never leaves an active
+	// level over a retired child, so the parent is retired first (top-down; ADR 0017).
+	ErrPackLevelInUse = errors.New("pack level is the child of an active level")
 	// ErrInvalidReason is returned for an empty, over-long or control-character reason.
 	ErrInvalidReason = errors.New("reason must be 1..200 characters without control characters")
 )

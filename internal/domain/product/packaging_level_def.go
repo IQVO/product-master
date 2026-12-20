@@ -186,6 +186,20 @@ func (h PackagingHierarchy) indexActive(level PackLevel) int {
 	return -1
 }
 
+// activeParentsOf names ("LEVEL GTIN", lowest level first) every ACTIVE
+// definition whose child is gtin. A retired parent never counts, so stored
+// data that already holds an active level over a retired child still loads
+// and still retires top-down (ADR 0017).
+func (h PackagingHierarchy) activeParentsOf(gtin gs1.GTIN) []string {
+	var names []string
+	for _, d := range h.Levels() {
+		if d.Active() && d.childGTIN == gtin {
+			names = append(names, string(d.level)+" "+d.gtin.String())
+		}
+	}
+	return names
+}
+
 func (h PackagingHierarchy) hasLevel(level PackLevel) bool {
 	for _, d := range h.defs {
 		if d.level == level {
