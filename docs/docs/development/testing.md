@@ -146,10 +146,19 @@ threshold). The last measurement recorded there (2026-11-15, on
 `./internal/domain`): 100% efficacy, 100% mutant coverage, 304 killed
 (`product` 148, `shared/gs1` 156), 0 lived.
 
-- `make mutation` and the `mutation-fast` CI job: `./internal/domain/product`,
-  on every push and pull request (blocking).
+- `make mutation` and the `mutation-fast` CI job: one gremlins run per package of the
+  Makefile's `MUTATION_FAST_PKGS` (every `./internal/domain/*/` package except `shared`,
+  today `./internal/domain/product`), on every push and pull request (blocking);
+  `MUTATION.md` has the numbers.
 - `make mutation-full` and the `mutation` CI job: `./internal/domain`,
   scheduled weekly (Monday 06:00 UTC) and on manual dispatch.
+- The model-based rapid tests these runs measure (`TestProductModelProp`,
+  `TestRetireIdempotencyModelProp`, `TestProductServiceModelProp`) each run random command
+  sequences against an independent model and check every return, error, event and
+  invariant, with a `...Coverage` twin that fails when an action never ran; `PBT.md`
+  (section "Model-based coverage") classifies every package, following the fleet rule
+  `.claude/rules/fleet/property-and-fuzz-testing.md`. `make prop` runs every property test
+  at 1000 checks per property (only the packages that import rapid).
 
 ### Coverage gate
 
