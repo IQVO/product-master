@@ -19,5 +19,7 @@ export const PACK_PROBLEM_LEADS: Record<string, string> = {
   "concurrent-modification": "Someone else changed this product at the same moment. Nothing was saved: reload and try again.",
   "product-not-found": "No product is registered under this SKU. Register it first.",
   "pack-level-not-found": "This product never declared that level, so there is nothing to retire.",
+  "pack-level-in-use":
+    "An active level above still contains this level. Retire that level first (top-down), then retire this one: nothing was retired.",
   "gtin-not-found": "No pack level holds this GTIN. Check the digits, or declare the GTIN on a product's pack level.",
 };

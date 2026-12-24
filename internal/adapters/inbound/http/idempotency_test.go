@@ -34,6 +34,40 @@ func TestRetire_ReplayIsByteIdenticalAndMarked(t *testing.T) {
 	}
 }
 
+// TestRetire_ReferencedLevelIs409PackLevelInUseRetryable: retiring the EACH an active CASE names
+// is 409 pack-level-in-use naming the CASE (ADR 0017); the refusal is RETRYABLE (ADR 0015), so it is
+// not stored: the same key re-executes (still 409, not replayed), and once the CASE is retired the
+// same key retires the EACH (200), after which that 200 is what the key replays.
+func TestRetire_ReferencedLevelIs409PackLevelInUseRetryable(t *testing.T) {
+	f := retireFixture(t)
+	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/CASE", `{"gtin":"24006381333935","childGtin":"04006381333931","qtyOfChild":12}`, http.StatusCreated)
+	first := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	expectProblem(t, first, http.StatusConflict, "pack-level-in-use")
+	if d := first.body["detail"].(string); first.replayed != "" || !strings.Contains(d, "CASE 24006381333935") || !strings.Contains(d, "retire CASE first") {
+		t.Fatalf("first = replayed %q detail %q: it must name the referencing CASE", first.replayed, d)
+	}
+	levels := f.mustDo(t, http.MethodGet, "/products/SKU-1/pack-levels", "", http.StatusOK)
+	for _, it := range levels.body["items"].([]any) {
+		if it.(map[string]any)["active"] != true {
+			t.Fatalf("a refused retirement changed a level: %v", it)
+		}
+	}
+	again := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	expectProblem(t, again, http.StatusConflict, "pack-level-in-use")
+	if again.replayed != "" {
+		t.Fatalf("a RETRYABLE refusal was replayed: %q %s", again.replayed, again.raw)
+	}
+	f.mustDo(t, http.MethodPost, "/products/SKU-1/pack-levels/CASE/retirements", "", http.StatusOK)
+	retried := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if retried.status != http.StatusOK || retried.replayed != "" || retried.body["active"] != false || retried.body["level"] != "EACH" {
+		t.Fatalf("the same key after the CASE retired = %d replayed=%q %s, want a fresh 200 retiring the EACH", retried.status, retried.replayed, retried.raw)
+	}
+	replay := f.doWith(t, http.MethodPost, retirePath, `{"reason":"gone"}`, key("in-use-1"))
+	if replay.raw != retried.raw || replay.replayed != "true" {
+		t.Fatalf("the stored 200 = %d replayed=%q %s", replay.status, replay.replayed, replay.raw)
+	}
+}
+
 func TestRetire_KeyProblems(t *testing.T) {
 	f := retireFixture(t)
 	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, "", nil), http.StatusBadRequest, "idempotency-key-required")
@@ -48,9 +82,12 @@ func TestRetire_KeyProblems(t *testing.T) {
 func TestRetire_SameKeyDifferentRequestIs409(t *testing.T) {
 	f := retireFixture(t)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/INNER", `{"gtin":"14006381333938","childGtin":"04006381333931","qtyOfChild":6,"isOrderable":true}`, http.StatusCreated)
-	f.doWith(t, http.MethodPost, retirePath, `{"reason":"a"}`, key("k-2"))
-	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, `{"reason":"b"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
-	expectProblem(t, f.doWith(t, http.MethodPost, "/products/SKU-1/pack-levels/INNER/retirements", `{"reason":"a"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
+	const innerPath = "/products/SKU-1/pack-levels/INNER/retirements" // the INNER is no level's child (ADR 0017)
+	if r := f.doWith(t, http.MethodPost, innerPath, `{"reason":"a"}`, key("k-2")); r.status != http.StatusOK {
+		t.Fatalf("first = %d %s, want a stored 200", r.status, r.raw)
+	}
+	expectProblem(t, f.doWith(t, http.MethodPost, innerPath, `{"reason":"b"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
+	expectProblem(t, f.doWith(t, http.MethodPost, retirePath, `{"reason":"a"}`, key("k-2")), http.StatusConflict, "idempotency-key-reused")
 }
 
 func TestRetire_Final4xxIsCachedRetryable4xxAnd5xxAreNot(t *testing.T) {
@@ -127,6 +164,7 @@ func TestRetiredRoutesAreGone(t *testing.T) {
 func TestListPackLevels_WalksEveryPage(t *testing.T) {
 	f := retireFixture(t)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/INNER", `{"gtin":"14006381333938","childGtin":"04006381333931","qtyOfChild":6,"isOrderable":true}`, http.StatusCreated)
+	f.mustDo(t, http.MethodPost, "/products/SKU-1/pack-levels/INNER/retirements", "", http.StatusOK) // top-down (ADR 0017)
 	f.mustDo(t, http.MethodPost, retirePath, "", http.StatusOK)
 	f.mustDo(t, http.MethodPut, "/products/SKU-1/pack-levels/EACH", `{"gtin":"04006381333948","isOrderable":true}`, http.StatusOK)
 

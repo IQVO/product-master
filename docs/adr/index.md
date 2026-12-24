@@ -30,6 +30,8 @@ change of decision is recorded in a new ADR that supersedes the old one.
 | [0013](./0013-adopt-the-fleet-rest-api-guideline.md) | Adopt the fleet REST API guideline: noun route for retirement, `Idempotency-Key` on the one POST (409 reuse, `Idempotency-Replayed`), keyset-paged collections | Accepted (2026-11-01); breaking |
 | [0014](./0014-agent-authority-levels-and-complete-mcp-surface.md) | Agent authority levels and complete MCP surface: every tool/skill declares L1 or L3, the handler is stateless (2026-07-28), one resource + one prompt | Accepted (2026-11-02); additive |
 | [0015](./0015-every-problem-type-has-a-replay-class.md) | Every problem type has a replay class; a RETRYABLE refusal is not stored (amends 0013 item 2) | Accepted (2026-11-20); additive |
+| [0016](./0016-the-analytics-consumer-waits-for-its-topic-before-joining.md) | The analytics consumer waits for its topic to exist before joining its group (topic metadata poll, no upper bound, clean cancel; `/readyz` unchanged) | Accepted (2026-12-13); additive; leaves 0010 decision 5 unchanged |
+| [0017](./0017-retiring-a-referenced-pack-level-is-refused.md) | Retiring a pack level that an active level names as its child is refused (`409 pack-level-in-use`, RETRYABLE; top-down only, no cascade) | Accepted (2026-12-19); amends 0011 (new invariant), adds one row to 0015 |
 
 ## Where each decision lives in the code
 
@@ -50,6 +52,8 @@ change of decision is recorded in a new ADR that supersedes the old one.
 | 0013 | `internal/adapters/inbound/http/{idempotency,paging,server}.go`, `internal/adapters/inbound/http/page`, `internal/adapters/outbound/postgres/idempotency_store.go`, `internal/adapters/outbound/postgres/migrations/0003_idempotency_keys.up.sql`, `.spectral.yaml` |
 | 0014 | `internal/adapters/inbound/mcp/{authority.go,resources.go,prompts.go,server.go,tools.go}`, `internal/adapters/inbound/a2a/server.go`, `internal/adapters/inbound/mcp/testdata/tool_registry.golden.json`, `internal/architecture/mcp_authority_fitness_test.go` |
 | 0015 | `internal/adapters/inbound/http/{errors,idempotency,response,export_test}.go`, `internal/adapters/inbound/http/idempotency_classes_test.go`, `internal/adapters/inbound/http/idempotency_replay_classes_integration_test.go`, `internal/adapters/inbound/http/idempotency_replay_classes_wiring_integration_test.go`, `internal/adapters/inbound/http/retryable_replay_integration_test.go` |
+| 0016 | `internal/adapters/inbound/kafka/{topic_wait,analytics_consumer}.go`, `internal/adapters/inbound/kafka/topic_wait_integration_test.go` |
+| 0017 | `internal/domain/product/{packaging,packaging_declare,packaging_level_def}.go` (`ErrPackLevelInUse`, `RetirePackLevel`, `activeParentsOf`), `internal/adapters/inbound/http/errors.go`, `internal/adapters/inbound/mcp/errors.go`, `internal/adapters/inbound/a2a/mapping.go` |
 
 ## Status notes
 

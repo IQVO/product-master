@@ -98,7 +98,7 @@ dashboards query them: `http_server_request_duration_seconds_bucket` and
 
 All four binaries log JSON with `log/slog` to stdout (`time`, `level`, `msg`
 plus fields); `LOG_LEVEL` sets the threshold. Logs carry no trace or span id.
-In the kind cluster Alloy ships them to Loki with the label
+In the k3s cluster Alloy ships them to Loki with the label
 `app=product-master` (from the `app.kubernetes.io/name` pod label).
 
 | Message (`msg`) | Level | Fields | Binary | Meaning |

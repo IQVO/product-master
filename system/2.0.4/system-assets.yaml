@@ -1,0 +1,51 @@
+# product-master 2.0.4 (v2.0.4, 64a6bd4) - System Assets & Interaction Standard v0.4
+apiVersion: warehouse/system-assets/v1
+application: application.yaml
+release:
+  version: 2.0.4
+  tag: v2.0.4
+  commit: 64a6bd47c75a21fd21dd74acdcd30beac6fbd734
+  chart: oci://ghcr.io/iqvo/product-master:2.0.4
+  images:
+  - ghcr.io/iqvo/warehouse-infra/product-master:64a6bd4-arm64
+  drift:
+  - MCP initialize serverInfo product-master-mcp@'1.0.0' != release 2.0.4 (MC-5)
+  - served A2A Agent Card version '64a6bd4-arm64' != release 2.0.4 (SERVICE_VERSION is rendered from the
+    image tag)
+  - cluster runs chart 'product-master-0.1.0', not the released chart product-master-2.0.4
+assets:
+- id: product-master/openapi
+  kind: openapi
+  path: openapi/openapi.yaml
+  spec:
+    name: openapi
+    version: 3.0.3
+  version: 1.0.0
+  exposure: kong
+- id: product-master/asyncapi
+  kind: asyncapi
+  path: asyncapi/asyncapi.yaml
+  spec:
+    name: asyncapi
+    version: 2.6.0
+  version: 1.1.0
+  exposure: kafka
+- id: product-master/mcp
+  kind: mcp
+  documents:
+    serverCard: mcp/server-card.json
+    primitives: mcp/primitives.json
+  spec:
+    name: mcp
+    version: '2026-07-28'
+    serverCard: sep-2127
+  version: 2.0.4
+  exposure: agent-router
+- id: product-master/a2a
+  kind: a2a
+  path: a2a/agent-card.json
+  spec:
+    name: a2a
+    version: 1.0.0
+  version: 2.0.4
+  exposure: agent-router

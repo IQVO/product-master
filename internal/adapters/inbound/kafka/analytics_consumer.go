@@ -62,6 +62,8 @@ type productData struct {
 //     retried with capped exponential backoff and the offset is NOT committed;
 //     it is never dead-lettered.
 type AnalyticsConsumer struct {
+	// Reader, when set, is used as-is (unit tests inject a fake); nil means
+	// Run builds the real reader, after the topic wait (ADR 0016).
 	Reader     Reader
 	Projection report.Projection
 	DLQ        DeadLetterWriter
@@ -74,6 +76,9 @@ type AnalyticsConsumer struct {
 	// header (time.Now when nil).
 	Now func() time.Time
 
+	reader lazyReader // builds the real reader after the wait
+	wait   topicWait  // ADR 0016: no group join before the topic exists
+
 	skipsOnce sync.Once
 	skips     *skipSampler
 	sleep     sleepFunc // test hook; nil => real, ctx-cancellable sleep
@@ -81,21 +86,29 @@ type AnalyticsConsumer struct {
 
 // NewAnalyticsConsumer constructs the consumer for topic under groupID (an
 // env-configured value from the composition root, never a literal). Its
-// dead-letter writer targets topic + DLQSuffix. Nothing dials Kafka here.
+// dead-letter writer targets topic + DLQSuffix. Nothing dials Kafka and no
+// group joins here: the reader is built by Run once the topic exists
+// (ADR 0016).
 func NewAnalyticsConsumer(brokers []string, topic, groupID string, projection report.Projection, logger *slog.Logger) *AnalyticsConsumer {
 	return &AnalyticsConsumer{
-		Reader:     kafkago.NewReader(readerConfig(brokers, topic, groupID)),
+		Reader:     nil,
+		reader:     lazyReader{brokers: brokers, topic: topic, groupID: groupID},
 		Projection: projection,
 		DLQ:        newDLQWriter(brokers, topic+DLQSuffix),
 		DLQTopic:   topic + DLQSuffix,
 		Logger:     defaultLogger(logger),
+		wait:       newTopicWait(brokers, topic, logger),
 	}
 }
 
-// Run consumes until ctx is cancelled or the reader fails.
+// Run consumes until ctx is cancelled or the reader fails. It first waits
+// for the topic to exist (ADR 0016), then builds the reader and joins.
 func (c *AnalyticsConsumer) Run(ctx context.Context) error {
+	if err := c.wait.await(ctx); err != nil {
+		return err
+	}
 	loop := consumeLoop{
-		reader: c.Reader,
+		reader: c.reader.open(c.Reader),
 		handle: c.HandleMessage,
 		logger: defaultLogger(c.Logger),
 		name:   "analytics consumer",
@@ -105,12 +118,10 @@ func (c *AnalyticsConsumer) Run(ctx context.Context) error {
 	return loop.run(ctx)
 }
 
-// Close releases the reader and the dead-letter writer.
+// Close releases the reader (the injected one, or the one Run built) and
+// the dead-letter writer.
 func (c *AnalyticsConsumer) Close() error {
-	var err error
-	if c.Reader != nil {
-		err = c.Reader.Close()
-	}
+	err := c.reader.close(c.Reader)
 	if c.DLQ != nil {
 		err = errors.Join(err, c.DLQ.Close())
 	}
@@ -127,7 +138,7 @@ func (c *AnalyticsConsumer) HandleMessage(ctx context.Context, msg kafkago.Messa
 	}
 	kind, known := analyticsKinds[evt.Type()]
 	if !known {
-		defaultLogger(c.Logger).DebugContext(ctx, "analytics: ignoring event of another type", "type", evt.Type(), "event_id", evt.ID())
+		defaultLogger(c.Logger).DebugContext(ctx, "analytics: ignoring event of another type", "type", sanitizeLog(evt.Type()), "event_id", sanitizeLog(evt.ID()))
 		return nil
 	}
 	pe, err := toProductEvent(kind, evt)
@@ -190,7 +201,7 @@ func (c *AnalyticsConsumer) skipped(ctx context.Context, msg kafkago.Message, ca
 	c.skipsOnce.Do(func() { c.skips = &skipSampler{every: skipWarnEvery, now: c.now} })
 	if emit, suppressed := c.skips.allow(); emit {
 		defaultLogger(c.Logger).WarnContext(ctx, "analytics: skipping message that is not a CloudEvents 1.0 event (further skips are counted, not logged, until the next interval)",
-			"error", cause, "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "suppressed_since_last_warning", suppressed)
+			"error", sanitizeErr(cause), "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "suppressed_since_last_warning", suppressed)
 	}
 }
 
@@ -200,7 +211,7 @@ func (c *AnalyticsConsumer) skipped(ctx context.Context, msg kafkago.Message, ca
 // is never lost.
 func (c *AnalyticsConsumer) deadLetter(ctx context.Context, msg kafkago.Message, cause error) error {
 	defaultLogger(c.Logger).ErrorContext(ctx, "analytics: dead-lettering a message that can never be projected",
-		"error", cause, "dlq_topic", c.DLQTopic, "partition", msg.Partition, "offset", msg.Offset)
+		"error", sanitizeErr(cause), "dlq_topic", c.DLQTopic, "partition", msg.Partition, "offset", msg.Offset)
 	if err := writeDLQ(ctx, c.DLQ, deadLetterMessage(msg, cause, c.now())); err != nil {
 		return fmt.Errorf("analytics: publish to dead-letter topic %s: %w", c.DLQTopic, err)
 	}

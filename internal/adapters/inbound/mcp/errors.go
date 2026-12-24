@@ -35,6 +35,7 @@ var errorCatalogue = []struct {
 	{product.ErrPackQuantityImmutable, "pack-quantity-immutable"},
 	{product.ErrPackLevelOrder, "pack-level-order"},
 	{product.ErrPackDimensionsBelowContents, "pack-dimensions-below-contents"},
+	{product.ErrPackLevelInUse, "pack-level-in-use"},
 	{repository.ErrConcurrentModification, "concurrent-modification"},
 }
 
@@ -62,6 +63,6 @@ func mapError(err error) error {
 	if slug, ok := slugFor(err); ok {
 		return toolError(slug, err.Error())
 	}
-	slog.Error("mcp tool failed with an unexpected error", "error", err)
+	slog.Error("mcp tool failed with an unexpected error", "error", logReplacer.Replace(err.Error()))
 	return toolError("internal-error", "an unexpected internal error occurred")
 }

@@ -1,0 +1,35 @@
+# product-master 2.0.4 (v2.0.4, 64a6bd4) - System Assets & Interaction Standard v0.4
+apiVersion: warehouse/application/v1
+application:
+  id: product-master
+  name: Product Master
+  kind: bounded-context
+  version: 2.0.4
+  description: Product Master — SKU master data (handling classification, physical profile); publishes
+    Product events on warehouse.product-master.events
+  repository: https://github.com/IQVO/product-master
+  owners:
+  - claudioed
+  lifecycle: production
+subdomain:
+  id: wms
+  name: WMS
+  summary: 'Warehouse Management System: what is held where, in what state, and how it gets in.'
+boundedContext:
+  id: product-master
+  name: Product Master
+  classification: Supporting
+  tier: WMS
+  purpose: 'SKU-level product master data: handling classification and physical profile (declared versus
+    measured dimensions and weight). Publishes ProductClassified, which several contexts keep as a local
+    copy.'
+  publishes:
+  - warehouse.product-master.analytics
+  - warehouse.product-master.events
+tags:
+- product
+- classification
+- physical-profile
+- report
+assets: system-assets.yaml
+interactions: interactions.yaml

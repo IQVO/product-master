@@ -1,0 +1,67 @@
+{
+  "supportedInterfaces": [
+    {
+      "url": "http://product-master-a2a.warehouse-systems.svc.cluster.local:8093/",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "description": "Product Master agent for the Warehouse Management System: tells a delegating agent what a SKU is for handling and physically (description, handling classification, declared and measured unit dimensions and weight, packaging hierarchy), looks a product up from a scanned GTIN, and declares one packaging level with its GTIN under this context's invariants. It answers no \"where\" or \"how many\" question: stock is inventory-storage's.",
+  "name": "product-master",
+  "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/product-master"
+  },
+  "skills": [
+    {
+      "description": "Composed read of one product: description and version, its handling classification (tags, temperature class, DOT hazard class; absent when unclassified), its physical profile (declared and latest measured unit dimensions, the effective ones and whether they disagree by more than 10%) and its whole packaging hierarchy, retired levels included. Identify the product with exactly one of sku or gtin; a GTIN (8, 12, 13 or 14 digits as printed on the barcode) is resolved to its SKU and the pack level it identifies is returned as identifiedBy.",
+      "examples": [
+        "{\"skill\":\"product_profile\",\"arguments\":{\"sku\":\"SKU-1\"}}",
+        "{\"skill\":\"product_profile\",\"arguments\":{\"gtin\":\"4006381333931\"}}"
+      ],
+      "id": "product_profile",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Product handling and packaging profile",
+      "tags": [
+        "product",
+        "classification",
+        "packaging",
+        "read",
+        "authority:L1"
+      ]
+    },
+    {
+      "description": "Declares one packaging level (EACH, INNER, CASE or PALLET) of a registered SKU with its GTIN, exactly as the REST and MCP surfaces do, and publishes ProductPackLevelDeclared (and ProductPackLevelRetired when it supersedes a level) through the transactional outbox. Every level but EACH names childGtin (an active lower level of this SKU) and qtyOfChild (at least 2). A GTIN identifies exactly one (sku, level), fleet-wide. Idempotent: repeating an identical declaration changes nothing; declaring an active level's GTIN with another quantity is rejected (a new quantity needs a new GTIN). Rejections come back as problem answers and nothing is written.",
+      "examples": [
+        "{\"skill\":\"declare_pack_level\",\"arguments\":{\"sku\":\"SKU-1\",\"level\":\"EACH\",\"gtin\":\"4006381333931\"}}",
+        "{\"skill\":\"declare_pack_level\",\"arguments\":{\"sku\":\"SKU-1\",\"level\":\"CASE\",\"gtin\":\"24006381333935\",\"childGtin\":\"4006381333931\",\"qtyOfChild\":12,\"dims\":{\"lengthMm\":400,\"widthMm\":300,\"heightMm\":200,\"weightG\":9000},\"isDespatchUnit\":true}}"
+      ],
+      "id": "declare_pack_level",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Declare a packaging level with its GTIN",
+      "tags": [
+        "product",
+        "packaging",
+        "write",
+        "authority:L3"
+      ]
+    }
+  ],
+  "version": "64a6bd4-arm64"
+}

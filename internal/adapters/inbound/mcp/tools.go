@@ -171,8 +171,9 @@ func (d Deps) registerWriteTools(server *mcp.Server) {
 		Name: "retire_pack_level",
 		Description: "WRITE. End-date the active definition of one packaging level of a SKU (effective_to = now). The definition and its GTIN " +
 			"are kept: the GTIN still resolves, with active false, and is never reassigned. Retiring a level that is already retired changes " +
-			"nothing. Levels above it are not retired: re-declare them. Raises ProductPackLevelRetired. Fails with pack-level-not-found when the " +
-			"SKU never had that level, invalid-pack-level, invalid-reason or product-not-found.",
+			"nothing. Retirement is top-down and never cascades: a level that an ACTIVE level of the SKU names as its child_gtin fails with " +
+			"pack-level-in-use (the error names that level); retire the parent first. Raises ProductPackLevelRetired. Fails with " +
+			"pack-level-not-found when the SKU never had that level, pack-level-in-use, invalid-pack-level, invalid-reason or product-not-found.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true, DestructiveHint: &destructive, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL3),
 	}, d.retirePackLevel)

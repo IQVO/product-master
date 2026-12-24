@@ -1,0 +1,1272 @@
+{
+  "apiVersion": "warehouse/mcp-primitives/v1",
+  "server": "com.warehouse.wms/product-master",
+  "tools": [
+    {
+      "_meta": {
+        "com.warehouse/authority": "L3"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "WRITE. Declare one packaging level of a registered SKU with its GTIN (ADR 0011): level EACH, INNER, CASE or PALLET; every level but EACH names its child_gtin (an active lower level of this SKU) and qty_of_child (at least 2). A GTIN identifies exactly one (sku, level), fleet-wide. The content quantity of an ACTIVE level never changes: declaring the same gtin with another quantity fails with pack-quantity-immutable; a new quantity needs a NEW gtin at that level, which end-dates the old level (kept, reason superseded). Repeating an identical declaration changes nothing. Raises ProductPackLevelDeclared (and ProductPackLevelRetired when it supersedes). Fails with invalid-gtin, variable-measure-unsupported, invalid-pack-level, invalid-pack-quantity, pack-level-order, pack-dimensions-below-contents, gtin-already-assigned or product-not-found.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          },
+          "level": {
+            "type": "string",
+            "description": "the packaging level: EACH, INNER, CASE or PALLET"
+          },
+          "gtin": {
+            "type": "string",
+            "description": "the GTIN of this level (8, 12, 13 or 14 digits, valid mod-10 check digit; indicator digit 9 is rejected)"
+          },
+          "child_gtin": {
+            "type": "string",
+            "description": "the GTIN of the next lower level this one is made of; required for every level but EACH, omitted for EACH"
+          },
+          "qty_of_child": {
+            "type": "integer",
+            "description": "how many child packs make one of this level, at least 2; required for every level but EACH, omitted for EACH"
+          },
+          "units_per_pack": {
+            "type": "integer",
+            "description": "optional direct factor to eaches; omitted means qty_of_child times the child's factor, a given value must equal that"
+          },
+          "dims": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "length_mm": {
+                "type": "integer",
+                "description": "length of one pack in millimetres, 1..20000"
+              },
+              "width_mm": {
+                "type": "integer",
+                "description": "width of one pack in millimetres, 1..20000"
+              },
+              "height_mm": {
+                "type": "integer",
+                "description": "height of one pack in millimetres, 1..20000"
+              },
+              "weight_g": {
+                "type": "integer",
+                "description": "weight of one pack in grams, 1..2000000"
+              }
+            },
+            "description": "optional declared dimensions and weight of one pack; omitted means none declared",
+            "required": [
+              "length_mm",
+              "width_mm",
+              "height_mm",
+              "weight_g"
+            ],
+            "additionalProperties": false
+          },
+          "is_orderable": {
+            "type": "boolean",
+            "description": "optional; true when this level can be ordered from the supplier; omitted means false"
+          },
+          "is_despatch_unit": {
+            "type": "boolean",
+            "description": "optional; true when this level ships as a unit; omitted means false"
+          }
+        },
+        "required": [
+          "sku",
+          "level",
+          "gtin"
+        ],
+        "additionalProperties": false
+      },
+      "name": "declare_pack_level",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "pack_level": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string"
+              },
+              "gtin": {
+                "type": "string"
+              },
+              "child_gtin": {
+                "type": "string"
+              },
+              "qty_of_child": {
+                "type": "integer"
+              },
+              "units_per_pack": {
+                "type": "integer"
+              },
+              "dims": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3"
+                ],
+                "additionalProperties": false
+              },
+              "measured": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  },
+                  "measured_at": {
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3",
+                  "measured_at"
+                ],
+                "additionalProperties": false
+              },
+              "is_orderable": {
+                "type": "boolean"
+              },
+              "is_despatch_unit": {
+                "type": "boolean"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "effective_from": {
+                "type": "string"
+              },
+              "effective_to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "gtin",
+              "units_per_pack",
+              "is_orderable",
+              "is_despatch_unit",
+              "active",
+              "effective_from"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sku",
+          "version",
+          "pack_level"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the packaging hierarchy of one SKU: every pack level it ever declared, retired ones included, lowest level first. Each item has level, gtin, child_gtin and qty_of_child (absent for EACH), units_per_pack (direct factor to eaches), declared dims, the latest measured dimensions, is_orderable, is_despatch_unit, active and the effective dates. Read-only; fails with product-not-found for an unknown SKU.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          }
+        },
+        "required": [
+          "sku"
+        ],
+        "additionalProperties": false
+      },
+      "name": "get_pack_levels",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "string"
+                },
+                "gtin": {
+                  "type": "string"
+                },
+                "child_gtin": {
+                  "type": "string"
+                },
+                "qty_of_child": {
+                  "type": "integer"
+                },
+                "units_per_pack": {
+                  "type": "integer"
+                },
+                "dims": {
+                  "type": [
+                    "null",
+                    "object"
+                  ],
+                  "properties": {
+                    "length_mm": {
+                      "type": "integer"
+                    },
+                    "width_mm": {
+                      "type": "integer"
+                    },
+                    "height_mm": {
+                      "type": "integer"
+                    },
+                    "weight_g": {
+                      "type": "integer"
+                    },
+                    "volume_mm3": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "length_mm",
+                    "width_mm",
+                    "height_mm",
+                    "weight_g",
+                    "volume_mm3"
+                  ],
+                  "additionalProperties": false
+                },
+                "measured": {
+                  "type": [
+                    "null",
+                    "object"
+                  ],
+                  "properties": {
+                    "length_mm": {
+                      "type": "integer"
+                    },
+                    "width_mm": {
+                      "type": "integer"
+                    },
+                    "height_mm": {
+                      "type": "integer"
+                    },
+                    "weight_g": {
+                      "type": "integer"
+                    },
+                    "volume_mm3": {
+                      "type": "integer"
+                    },
+                    "measured_at": {
+                      "type": "string"
+                    },
+                    "device_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "length_mm",
+                    "width_mm",
+                    "height_mm",
+                    "weight_g",
+                    "volume_mm3",
+                    "measured_at"
+                  ],
+                  "additionalProperties": false
+                },
+                "is_orderable": {
+                  "type": "boolean"
+                },
+                "is_despatch_unit": {
+                  "type": "boolean"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "effective_from": {
+                  "type": "string"
+                },
+                "effective_to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "level",
+                "gtin",
+                "units_per_pack",
+                "is_orderable",
+                "is_despatch_unit",
+                "active",
+                "effective_from"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sku",
+          "version",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the physical profile of one SKU: declared dimensions (length_mm, width_mm, height_mm, weight_g, volume_mm3), the latest measurement (same fields plus measured_at and device_id), the effective dimensions (measured wins over declared; effective_source is measured, declared or none) and discrepancy (declared and measured differ by more than 10%). Read-only; fails with product-not-found for an unknown SKU.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          }
+        },
+        "required": [
+          "sku"
+        ],
+        "additionalProperties": false
+      },
+      "name": "get_physical_profile",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "declared": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "length_mm": {
+                "type": "integer"
+              },
+              "width_mm": {
+                "type": "integer"
+              },
+              "height_mm": {
+                "type": "integer"
+              },
+              "weight_g": {
+                "type": "integer"
+              },
+              "volume_mm3": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "length_mm",
+              "width_mm",
+              "height_mm",
+              "weight_g",
+              "volume_mm3"
+            ],
+            "additionalProperties": false
+          },
+          "measured": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "length_mm": {
+                "type": "integer"
+              },
+              "width_mm": {
+                "type": "integer"
+              },
+              "height_mm": {
+                "type": "integer"
+              },
+              "weight_g": {
+                "type": "integer"
+              },
+              "volume_mm3": {
+                "type": "integer"
+              },
+              "measured_at": {
+                "type": "string"
+              },
+              "device_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "length_mm",
+              "width_mm",
+              "height_mm",
+              "weight_g",
+              "volume_mm3",
+              "measured_at"
+            ],
+            "additionalProperties": false
+          },
+          "effective": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "length_mm": {
+                "type": "integer"
+              },
+              "width_mm": {
+                "type": "integer"
+              },
+              "height_mm": {
+                "type": "integer"
+              },
+              "weight_g": {
+                "type": "integer"
+              },
+              "volume_mm3": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "length_mm",
+              "width_mm",
+              "height_mm",
+              "weight_g",
+              "volume_mm3"
+            ],
+            "additionalProperties": false
+          },
+          "effective_source": {
+            "type": "string"
+          },
+          "discrepancy": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sku",
+          "effective_source",
+          "discrepancy",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read one product by SKU: description, version, its handling classification (omitted when unclassified) and its physical profile (declared and latest measured unit dimensions/weight, the effective one used by the warehouse, and whether they disagree by more than 10%). Read-only; fails with product-not-found for an unknown SKU and invalid-sku for a malformed one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          }
+        },
+        "required": [
+          "sku"
+        ],
+        "additionalProperties": false
+      },
+      "name": "get_product",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "classification": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "handling_tags": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "temperature_class": {
+                "type": "string"
+              },
+              "dot_hazard_class": {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              "classification_source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "handling_tags",
+              "classification_source"
+            ],
+            "additionalProperties": false
+          },
+          "physical_profile": {
+            "type": "object",
+            "properties": {
+              "declared": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3"
+                ],
+                "additionalProperties": false
+              },
+              "measured": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  },
+                  "measured_at": {
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3",
+                  "measured_at"
+                ],
+                "additionalProperties": false
+              },
+              "effective": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3"
+                ],
+                "additionalProperties": false
+              },
+              "effective_source": {
+                "type": "string"
+              },
+              "discrepancy": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "effective_source",
+              "discrepancy"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sku",
+          "description",
+          "version",
+          "physical_profile"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the handling classification of one SKU: handling_tags in stable order (Hazmat, Fragile, TemperatureSensitive, Oversized, HighValue), temperature_class (Ambient, Chilled, Frozen; only with TemperatureSensitive), dot_hazard_class (1..9; only with Hazmat, omitted when not recorded), classification_source (native, or legacy-import while inventory-storage's value has not been confirmed here) and the product version. Read-only; fails with product-not-found or product-classification-not-found.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          }
+        },
+        "required": [
+          "sku"
+        ],
+        "additionalProperties": false
+      },
+      "name": "get_product_classification",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "handling_tags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "temperature_class": {
+            "type": "string"
+          },
+          "dot_hazard_class": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "classification_source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sku",
+          "handling_tags",
+          "classification_source",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List products in ascending SKU order, a page at a time (default 100, max 500), optionally only those whose classification carries handling_tag and/or only classified (classified=true) or unclassified (classified=false) ones. Pass the returned next_cursor to get the next page; it is absent on the last page. Read-only; a bad limit, cursor or tag fails with malformed-request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "page size, 1..500; omitted or 0 means 100"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "the opaque next_cursor returned by the previous page; omitted means the first page"
+          },
+          "handling_tag": {
+            "type": "string",
+            "description": "keep only products whose classification carries this tag: Hazmat, Fragile, TemperatureSensitive, Oversized or HighValue"
+          },
+          "classified": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "true keeps only classified products, false only unclassified ones; omitted keeps both"
+          }
+        },
+        "additionalProperties": false
+      },
+      "name": "list_products",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "classification": {
+                  "type": [
+                    "null",
+                    "object"
+                  ],
+                  "properties": {
+                    "handling_tags": {
+                      "type": [
+                        "null",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "temperature_class": {
+                      "type": "string"
+                    },
+                    "dot_hazard_class": {
+                      "type": [
+                        "null",
+                        "integer"
+                      ]
+                    },
+                    "classification_source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "handling_tags",
+                    "classification_source"
+                  ],
+                  "additionalProperties": false
+                },
+                "physical_profile": {
+                  "type": "object",
+                  "properties": {
+                    "declared": {
+                      "type": [
+                        "null",
+                        "object"
+                      ],
+                      "properties": {
+                        "length_mm": {
+                          "type": "integer"
+                        },
+                        "width_mm": {
+                          "type": "integer"
+                        },
+                        "height_mm": {
+                          "type": "integer"
+                        },
+                        "weight_g": {
+                          "type": "integer"
+                        },
+                        "volume_mm3": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "length_mm",
+                        "width_mm",
+                        "height_mm",
+                        "weight_g",
+                        "volume_mm3"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "measured": {
+                      "type": [
+                        "null",
+                        "object"
+                      ],
+                      "properties": {
+                        "length_mm": {
+                          "type": "integer"
+                        },
+                        "width_mm": {
+                          "type": "integer"
+                        },
+                        "height_mm": {
+                          "type": "integer"
+                        },
+                        "weight_g": {
+                          "type": "integer"
+                        },
+                        "volume_mm3": {
+                          "type": "integer"
+                        },
+                        "measured_at": {
+                          "type": "string"
+                        },
+                        "device_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "length_mm",
+                        "width_mm",
+                        "height_mm",
+                        "weight_g",
+                        "volume_mm3",
+                        "measured_at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "effective": {
+                      "type": [
+                        "null",
+                        "object"
+                      ],
+                      "properties": {
+                        "length_mm": {
+                          "type": "integer"
+                        },
+                        "width_mm": {
+                          "type": "integer"
+                        },
+                        "height_mm": {
+                          "type": "integer"
+                        },
+                        "weight_g": {
+                          "type": "integer"
+                        },
+                        "volume_mm3": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "length_mm",
+                        "width_mm",
+                        "height_mm",
+                        "weight_g",
+                        "volume_mm3"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "effective_source": {
+                      "type": "string"
+                    },
+                    "discrepancy": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "effective_source",
+                    "discrepancy"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "sku",
+                "description",
+                "version",
+                "physical_profile"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L1"
+      },
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Resolve a GTIN (EAN/UPC/GTIN-14 as printed on a barcode; 8, 12, 13 or 14 digits, normalised to 14) to the SKU and packaging level it identifies: sku, level (EACH, INNER, CASE, PALLET), units_per_pack (eaches in one pack), child_gtin, active and the effective_from / effective_to dates. A retired GTIN still resolves, with active false. Read-only; fails with gtin-not-found for a GTIN no pack level holds, invalid-gtin for a bad length or check digit and variable-measure-unsupported for indicator digit 9.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gtin": {
+            "type": "string",
+            "description": "a GTIN of 8, 12, 13 or 14 digits with a valid mod-10 check digit, as printed on the barcode, e.g. 4006381333931; it is normalised to 14 digits"
+          }
+        },
+        "required": [
+          "gtin"
+        ],
+        "additionalProperties": false
+      },
+      "name": "resolve_gtin",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "gtin": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "units_per_pack": {
+            "type": "integer"
+          },
+          "child_gtin": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "effective_to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "gtin",
+          "sku",
+          "level",
+          "units_per_pack",
+          "active",
+          "effective_from"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "_meta": {
+        "com.warehouse/authority": "L3"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "WRITE. End-date the active definition of one packaging level of a SKU (effective_to = now). The definition and its GTIN are kept: the GTIN still resolves, with active false, and is never reassigned. Retiring a level that is already retired changes nothing. Levels above it are not retired: re-declare them. Raises ProductPackLevelRetired. Fails with pack-level-not-found when the SKU never had that level, invalid-pack-level, invalid-reason or product-not-found.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "description": "the product's SKU (1..64 characters, no whitespace, control characters or '/'), e.g. SKU-1"
+          },
+          "level": {
+            "type": "string",
+            "description": "the packaging level to end-date: EACH, INNER, CASE or PALLET"
+          },
+          "reason": {
+            "type": "string",
+            "description": "optional reason, 1..200 characters without control characters; omitted means retired"
+          }
+        },
+        "required": [
+          "sku",
+          "level"
+        ],
+        "additionalProperties": false
+      },
+      "name": "retire_pack_level",
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "pack_level": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string"
+              },
+              "gtin": {
+                "type": "string"
+              },
+              "child_gtin": {
+                "type": "string"
+              },
+              "qty_of_child": {
+                "type": "integer"
+              },
+              "units_per_pack": {
+                "type": "integer"
+              },
+              "dims": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3"
+                ],
+                "additionalProperties": false
+              },
+              "measured": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "properties": {
+                  "length_mm": {
+                    "type": "integer"
+                  },
+                  "width_mm": {
+                    "type": "integer"
+                  },
+                  "height_mm": {
+                    "type": "integer"
+                  },
+                  "weight_g": {
+                    "type": "integer"
+                  },
+                  "volume_mm3": {
+                    "type": "integer"
+                  },
+                  "measured_at": {
+                    "type": "string"
+                  },
+                  "device_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "length_mm",
+                  "width_mm",
+                  "height_mm",
+                  "weight_g",
+                  "volume_mm3",
+                  "measured_at"
+                ],
+                "additionalProperties": false
+              },
+              "is_orderable": {
+                "type": "boolean"
+              },
+              "is_despatch_unit": {
+                "type": "boolean"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "effective_from": {
+                "type": "string"
+              },
+              "effective_to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level",
+              "gtin",
+              "units_per_pack",
+              "is_orderable",
+              "is_despatch_unit",
+              "active",
+              "effective_from"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sku",
+          "version",
+          "pack_level"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "resources": [],
+  "resourceTemplates": [
+    {
+      "description": "The packaging hierarchy of one product: every pack level it ever declared (EACH, INNER, CASE, PALLET), retired ones included, with GTINs, content quantities, dimensions and the effective dates. Bounded to the one SKU; not a catalogue dump.",
+      "mimeType": "application/json",
+      "name": "pack levels of one SKU",
+      "uriTemplate": "warehouse://product-master/skus/{sku}/pack-levels"
+    }
+  ],
+  "prompts": [
+    {
+      "arguments": [
+        {
+          "name": "sku",
+          "description": "optional SKU to scope the SOP to; omitted means the procedure applies to whichever product you were asked about"
+        }
+      ],
+      "description": "Standard operating procedure for declaring or retiring a product's packaging levels (GTINs, hierarchy, quantities) without breaking the invariants.",
+      "name": "declare_pack_levels"
+    }
+  ]
+}

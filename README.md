@@ -262,7 +262,7 @@ The `Dockerfile` builds every `cmd/*` binary into one image (`api`, `mcp`,
   one Deployment (`charts/product-master/tests/test_service_selectors.py`).
   CI runs them in the `chart-tests` job; `helm-lint` lints the chart.
 
-### Where it runs (kind cluster, warehouse-infra)
+### Where it runs (k3s cluster, warehouse-infra)
 
 Deployed in the `warehouse-systems` namespace by warehouse-infra
 (`terraform/apps.yaml`, `helm-values/product-master.yaml`), all from the one
@@ -361,7 +361,7 @@ make check-fast           # quick gate
 make check                # fmt-check, vet, build, lint, test
 make check-all            # check + coverage (>= 90%) + arch-test + bdd — run this before pushing
 make integration          # testcontainers Postgres + Kafka (Docker only)
-make mutation             # gremlins on internal/domain
+make mutation             # gremlins once per MUTATION_FAST_PKGS package (every domain package but shared: product)
 make vuln                 # govulncheck ./...
 ```
 
@@ -381,8 +381,8 @@ target.
   end-to-end analytics path (ADR 0006).
 - **Architecture fitness**: `internal/architecture` (`make arch-test`, CI
   `arch-test`).
-- **Mutation**: gremlins over `internal/domain` — `mutation-fast` on every
-  push/PR, the exhaustive `mutation` run on schedule.
+- **Mutation**: gremlins once per class-A domain package (`MUTATION_FAST_PKGS`, today
+  `product`) — `mutation-fast` on every push/PR, the exhaustive `mutation` run on schedule.
 - **Web**: the remote has its own vitest suite (CI job `web`).
 
 CI (`.github/workflows/ci.yml`) runs on every push and PR: `lint`,

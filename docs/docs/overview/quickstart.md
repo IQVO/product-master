@@ -80,7 +80,7 @@ every few seconds. It is harmless (export is non-blocking); point
 
 ## Kafka (the broker)
 
-The fleet has **one** Kafka broker: the in-cluster broker of the kind cluster,
+The fleet has **one** Kafka broker: the in-cluster broker of the k3s cluster,
 reachable from your machine at `localhost:9092` through its external access
 listener. There is no docker-compose Kafka any more. The relay writes to
 `warehouse.product-master.events` and `warehouse.product-master.analytics`; the
