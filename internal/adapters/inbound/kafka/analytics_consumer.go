@@ -133,7 +133,8 @@ func (c *AnalyticsConsumer) Close() error {
 func (c *AnalyticsConsumer) HandleMessage(ctx context.Context, msg kafkago.Message) error {
 	evt, err := cloudevents.Decode(msg.Value)
 	if err != nil {
-		c.skipped(ctx, msg, err)
+		markFailed(ctx, "not a CloudEvents 1.0 event")
+		c.skipped(ctx, msg)
 		return nil
 	}
 	kind, known := analyticsKinds[evt.Type()]
@@ -162,7 +163,7 @@ func (c *AnalyticsConsumer) HandleMessage(ctx context.Context, msg kafkago.Messa
 func toProductEvent(kind report.Kind, evt ce.Event) (report.ProductEvent, error) {
 	var d productData
 	if err := evt.DataAs(&d); err != nil {
-		return report.ProductEvent{}, fmt.Errorf("decode %s data: %w", kind, err)
+		return report.ProductEvent{}, fmt.Errorf("decode %s data: %w", kind, dataError(evt, &productData{}))
 	}
 	if d.SKU != evt.Subject() {
 		return report.ProductEvent{}, fmt.Errorf("%s %s: sku %q does not match subject %q", kind, evt.ID(), d.SKU, evt.Subject())
@@ -197,11 +198,11 @@ func (c *AnalyticsConsumer) now() time.Time {
 }
 
 // skipped logs a skipped non-CloudEvents message, sampled.
-func (c *AnalyticsConsumer) skipped(ctx context.Context, msg kafkago.Message, cause error) {
+func (c *AnalyticsConsumer) skipped(ctx context.Context, msg kafkago.Message) {
 	c.skipsOnce.Do(func() { c.skips = &skipSampler{every: skipWarnEvery, now: c.now} })
 	if emit, suppressed := c.skips.allow(); emit {
 		defaultLogger(c.Logger).WarnContext(ctx, "analytics: skipping message that is not a CloudEvents 1.0 event (further skips are counted, not logged, until the next interval)",
-			"error", sanitizeErr(cause), "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "suppressed_since_last_warning", suppressed)
+			"error", "not a CloudEvents 1.0 event", "topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "suppressed_since_last_warning", suppressed)
 	}
 }
 
@@ -210,8 +211,9 @@ func (c *AnalyticsConsumer) skipped(ctx context.Context, msg kafkago.Message, ca
 // is returned (transient: the loop retries the message) so a poison message
 // is never lost.
 func (c *AnalyticsConsumer) deadLetter(ctx context.Context, msg kafkago.Message, cause error) error {
+	markFailed(ctx, "message dead-lettered")
 	defaultLogger(c.Logger).ErrorContext(ctx, "analytics: dead-lettering a message that can never be projected",
-		"error", sanitizeErr(cause), "dlq_topic", c.DLQTopic, "partition", msg.Partition, "offset", msg.Offset)
+		"error", describeErr(cause), "dlq_topic", c.DLQTopic, "partition", msg.Partition, "offset", msg.Offset)
 	if err := writeDLQ(ctx, c.DLQ, deadLetterMessage(msg, cause, c.now())); err != nil {
 		return fmt.Errorf("analytics: publish to dead-letter topic %s: %w", c.DLQTopic, err)
 	}

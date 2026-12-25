@@ -7,6 +7,10 @@ import (
 	"time"
 
 	kafkago "github.com/segmentio/kafka-go"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // DLQSuffix is appended to a consumed topic to name its dead-letter topic
@@ -55,6 +59,29 @@ func deadLetterMessage(msg kafkago.Message, cause error, failedAt time.Time) kaf
 	return kafkago.Message{Key: msg.Key, Value: msg.Value, Headers: headers}
 }
 
+// startPublishSpan opens the producer span of a dead-letter publish, a child
+// of the failed consume span, and points msg's trace context at it.
+func startPublishSpan(ctx context.Context, msg *kafkago.Message) (context.Context, trace.Span) {
+	ctx, span := otel.Tracer(tracerName).Start(ctx, "kafka.publish dead-letter",
+		trace.WithSpanKind(trace.SpanKindProducer))
+	carrier := propagation.MapCarrier{}
+	otel.GetTextMapPropagator().Inject(ctx, carrier)
+	if len(carrier) == 0 {
+		return ctx, span
+	}
+	headers := make([]kafkago.Header, 0, len(msg.Headers)+len(carrier))
+	for _, h := range msg.Headers {
+		if _, replaced := carrier[h.Key]; !replaced {
+			headers = append(headers, h)
+		}
+	}
+	for k, v := range carrier {
+		headers = append(headers, kafkago.Header{Key: k, Value: []byte(v)})
+	}
+	msg.Headers = headers
+	return ctx, span
+}
+
 // Bounded retry while an auto-created DLQ topic has no leader yet.
 const (
 	dlqTopicReadyAttempts = 40
@@ -63,8 +90,15 @@ const (
 
 // writeDLQ publishes msg, retrying (bounded) while the auto-created DLQ topic
 // has no leader yet. Any other error, or exhausting the budget, is returned.
-func writeDLQ(ctx context.Context, w DeadLetterWriter, msg kafkago.Message) error {
-	var err error
+func writeDLQ(ctx context.Context, w DeadLetterWriter, msg kafkago.Message) (err error) {
+	ctx, span := startPublishSpan(ctx, &msg)
+	defer func() {
+		if err != nil {
+			span.SetStatus(codes.Error, "dead-letter publish failed")
+		}
+		span.End()
+	}()
+
 	for attempt := 0; attempt < dlqTopicReadyAttempts; attempt++ {
 		if err = w.WriteMessages(ctx, msg); err == nil || !isTopicNotReady(err) {
 			return err

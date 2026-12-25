@@ -121,7 +121,11 @@ func Setup(ctx context.Context, serviceName, serviceVersion, otlpEndpoint string
 // newResource builds the resource shared by both providers. Attribute keys
 // come from semconv constants rather than hand-typed strings so they track
 // the spec version this module is built against.
+// OTEL_SERVICE_NAME, when set, wins over the binary's own name.
 func newResource(serviceName, serviceVersion string) (*resource.Resource, error) {
+	if v := os.Getenv("OTEL_SERVICE_NAME"); v != "" {
+		serviceName = v
+	}
 	return resource.Merge(
 		resource.Default(),
 		resource.NewWithAttributes(

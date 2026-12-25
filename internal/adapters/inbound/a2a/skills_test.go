@@ -565,7 +565,7 @@ func TestProblemCatalogue(t *testing.T) {
 		{errors.New("boom"), 500, "internal-error"},
 	}
 	for _, tc := range cases {
-		p := problemFromUseCase(tc.err)
+		p := problemFromUseCase(context.Background(), tc.err)
 		if p.Status != tc.status || p.Type != problemTypeBase+tc.slug {
 			t.Errorf("%v -> %d %s, want %d %s", tc.err, p.Status, p.Type, tc.status, tc.slug)
 		}
