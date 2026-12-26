@@ -41,6 +41,7 @@ import (
 	inboundhttp "github.com/claudioed/product-master/internal/adapters/inbound/http"
 	outboundkafka "github.com/claudioed/product-master/internal/adapters/outbound/kafka"
 	"github.com/claudioed/product-master/internal/adapters/outbound/telemetry"
+	"github.com/claudioed/product-master/internal/application/errdesc"
 )
 
 // shutdownTimeout bounds the HTTP server's graceful drain.
@@ -52,7 +53,7 @@ const workerDrainTimeout = 10 * time.Second
 
 func main() {
 	if err := run(context.Background()); err != nil {
-		slog.Error("service exited with error", "error", err)
+		slog.Error("service exited with error", "error", errdesc.Safe(err))
 		os.Exit(1)
 	}
 }
