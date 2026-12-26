@@ -139,6 +139,12 @@ var problemCatalogue = []catalogueEntry{
 	{product.ErrInvalidPackQuantity, problem{http.StatusBadRequest, "invalid-pack-quantity", "Pack quantity is invalid"}, replayFinal},
 	// The reason of the retirement body alone.
 	{product.ErrInvalidReason, problem{http.StatusBadRequest, "invalid-reason", "Reason must be 1 to 200 characters without control characters"}, replayFinal},
+	// The stacking body alone (NewStacking).
+	{product.ErrInvalidStacking, problem{http.StatusBadRequest, "invalid-stacking", "Stacking declaration is invalid"}, replayFinal},
+	// The level of the path alone (EACH or PALLET).
+	{product.ErrStackingNotSupported, problem{http.StatusUnprocessableEntity, "stacking-not-supported-for-level", "Stacking is declared for INNER and CASE levels only"}, replayFinal},
+	// The declaration arrives by another request (PUT .../stacking).
+	{product.ErrStackingNotDeclared, problem{http.StatusNotFound, "stacking-not-declared", "No stacking is declared for this pack level"}, replayRetryable},
 	// The product of the path is registered by another request (RegisterProduct), so it can
 	// exist a moment later.
 	{repository.ErrProductNotFound, problem{http.StatusNotFound, "product-not-found", "Product not found"}, replayRetryable},

@@ -40,6 +40,7 @@ catalogue of every type product-master publishes or consumes;
 | `com.warehouse.wms.product-master.product.ProductPackLevelDeclared` | a pack level is declared, or its flags or declared dimensions change (ADR 0011) |
 | `com.warehouse.wms.product-master.product.ProductPackLevelRetired` | a pack level is end-dated, by `RetirePackLevel` or because a new GTIN superseded it (ADR 0011) |
 | `com.warehouse.wms.product-master.product.ProductPackLevelMeasured` | a measurement of a pack level is recorded (ADR 0011) |
+| `com.warehouse.wms.product-master.product.ProductStackingDeclared` | the stacking of an INNER or CASE level is set or changed (ADR 0019) |
 
 Payload rules:
 
@@ -71,6 +72,8 @@ Payload rules:
   UTC. Declaring a new GTIN at an active level emits `Retired` (reason
   `superseded`) then `Declared`, one `version` apart. They keep the
   snake_case of the five older payloads.
+- `ProductStackingDeclared.data` = `{sku, level, orientation,
+  max_load_on_top_g, version}` (added 2026-12-26, ADR 0019; integration-only).
 - A change that alters nothing (the same classification, the same declared
   dimensions, the same description) raises no event and does not bump
   `version`.

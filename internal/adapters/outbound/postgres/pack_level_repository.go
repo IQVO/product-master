@@ -21,17 +21,17 @@ const (
 	packLevelColumns = `sku, level, gtin, child_gtin, qty_of_child, units_per_pack,
 	declared_length_mm, declared_width_mm, declared_height_mm, declared_weight_g,
 	measured_length_mm, measured_width_mm, measured_height_mm, measured_weight_g, measured_at, measured_device_id,
-	is_orderable, is_despatch_unit, effective_from, effective_to`
+	is_orderable, is_despatch_unit, effective_from, effective_to, stacking_orientation, max_load_on_top_g`
 
 	insertPackLevel = `INSERT INTO product_pack_levels (` + packLevelColumns + `)
-	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`
+	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`
 
 	updatePackLevel = `UPDATE product_pack_levels SET
 	child_gtin = $3, qty_of_child = $4, units_per_pack = $5,
 	declared_length_mm = $6, declared_width_mm = $7, declared_height_mm = $8, declared_weight_g = $9,
 	measured_length_mm = $10, measured_width_mm = $11, measured_height_mm = $12, measured_weight_g = $13,
 	measured_at = $14, measured_device_id = $15, is_orderable = $16, is_despatch_unit = $17,
-	effective_from = $18, effective_to = $19, updated_at = now()
+	effective_from = $18, effective_to = $19, stacking_orientation = $20, max_load_on_top_g = $21, updated_at = now()
 	WHERE sku = $1 AND gtin = $2`
 
 	// Postgres unique_violation.
@@ -57,6 +57,8 @@ type packLevelRow struct {
 	isDespatchUnit   bool
 	effectiveFrom    time.Time
 	effectiveTo      *time.Time
+	orientation      *string
+	maxLoadOnTopG    *int64
 }
 
 func (r *packLevelRow) targets() []any {
@@ -64,7 +66,7 @@ func (r *packLevelRow) targets() []any {
 		&r.sku, &r.level, &r.gtin, &r.childGTIN, &r.qtyOfChild, &r.unitsPerPack,
 		&r.declared[0], &r.declared[1], &r.declared[2], &r.declared[3],
 		&r.measured[0], &r.measured[1], &r.measured[2], &r.measured[3], &r.measuredAt, &r.measuredDeviceID,
-		&r.isOrderable, &r.isDespatchUnit, &r.effectiveFrom, &r.effectiveTo,
+		&r.isOrderable, &r.isDespatchUnit, &r.effectiveFrom, &r.effectiveTo, &r.orientation, &r.maxLoadOnTopG,
 	}
 }
 
@@ -73,7 +75,7 @@ func (r *packLevelRow) values() []any {
 		r.sku, r.level, r.gtin, r.childGTIN, r.qtyOfChild, r.unitsPerPack,
 		r.declared[0], r.declared[1], r.declared[2], r.declared[3],
 		r.measured[0], r.measured[1], r.measured[2], r.measured[3], r.measuredAt, r.measuredDeviceID,
-		r.isOrderable, r.isDespatchUnit, r.effectiveFrom, r.effectiveTo,
+		r.isOrderable, r.isDespatchUnit, r.effectiveFrom, r.effectiveTo, r.orientation, r.maxLoadOnTopG,
 	}
 }
 
@@ -108,6 +110,10 @@ func rowOfPackLevel(sku product.SKU, d product.PackLevelDef) packLevelRow {
 	if to, ended := d.EffectiveTo(); ended {
 		row.effectiveTo = &to
 	}
+	if s, ok := d.Stacking(); ok {
+		orientation, load := string(s.Orientation()), s.MaxLoadOnTopG()
+		row.orientation, row.maxLoadOnTopG = &orientation, &load
+	}
 	return row
 }
 
@@ -134,7 +140,11 @@ func (r *packLevelRow) toDef() product.PackLevelDef {
 		t := r.effectiveTo.UTC()
 		to = &t
 	}
-	return product.RehydratePackLevelDef(spec, measured, r.effectiveFrom.UTC(), to)
+	def := product.RehydratePackLevelDef(spec, measured, r.effectiveFrom.UTC(), to)
+	if r.orientation != nil && r.maxLoadOnTopG != nil {
+		def = def.WithStacking(product.RehydrateStacking(product.Orientation(*r.orientation), *r.maxLoadOnTopG))
+	}
+	return def
 }
 
 // mustStoredGTIN parses a GTIN read from the database. The column's CHECK and
@@ -171,7 +181,8 @@ func (r *packLevelRow) same(o *packLevelRow) bool {
 	return r.level == o.level && samePtr(r.childGTIN, o.childGTIN) && samePtr(r.qtyOfChild, o.qtyOfChild) &&
 		r.unitsPerPack == o.unitsPerPack && sameTime(r.measuredAt, o.measuredAt) && samePtr(r.measuredDeviceID, o.measuredDeviceID) &&
 		r.isOrderable == o.isOrderable && r.isDespatchUnit == o.isDespatchUnit &&
-		r.effectiveFrom.Equal(o.effectiveFrom) && sameTime(r.effectiveTo, o.effectiveTo)
+		r.effectiveFrom.Equal(o.effectiveFrom) && sameTime(r.effectiveTo, o.effectiveTo) &&
+		samePtr(r.orientation, o.orientation) && samePtr(r.maxLoadOnTopG, o.maxLoadOnTopG)
 }
 
 // loadPackLevels returns the pack level rows of skus, grouped by SKU, oldest

@@ -112,6 +112,14 @@ type packLevelMeasuredData struct {
 	Version    int64        `json:"version"`
 }
 
+type stackingDeclaredData struct {
+	SKU           string `json:"sku"`
+	Level         string `json:"level"`
+	Orientation   string `json:"orientation"`
+	MaxLoadOnTopG int64  `json:"max_load_on_top_g"`
+	Version       int64  `json:"version"`
+}
+
 // Encoder implements ports.EventEncoder: each domain event becomes one
 // outbox.Message holding the CloudEvents bytes, the Kafka key (the SKU) and
 // the content-type header. The CloudEvents `id` is minted HERE, once, and
@@ -202,6 +210,14 @@ func payloadFor(ev product.Event) (any, error) {
 		return profile(e.Header, e.Profile), nil
 	case product.ProductMeasured:
 		return profile(e.Header, e.Profile), nil
+	default:
+		return packagingPayload(ev)
+	}
+}
+
+// packagingPayload encodes the events of the packaging hierarchy.
+func packagingPayload(ev product.Event) (any, error) {
+	switch e := ev.(type) {
 	case product.ProductPackLevelDeclared:
 		return packLevelDeclared(e), nil
 	case product.ProductPackLevelRetired:
@@ -213,6 +229,11 @@ func payloadFor(ev product.Event) (any, error) {
 		return packLevelMeasuredData{
 			SKU: string(e.SKU), Level: string(e.Level), GTIN: e.GTIN.String(), Dims: packDims(e.Measurement.Dimensions()),
 			MeasuredAt: e.Measurement.MeasuredAt().UTC().Format(time.RFC3339Nano), DeviceID: e.Measurement.DeviceID(), Version: e.Version,
+		}, nil
+	case product.ProductStackingDeclared:
+		return stackingDeclaredData{
+			SKU: string(e.SKU), Level: string(e.Level), Orientation: string(e.Stacking.Orientation()),
+			MaxLoadOnTopG: e.Stacking.MaxLoadOnTopG(), Version: e.Version,
 		}, nil
 	default:
 		return nil, fmt.Errorf("kafka encoder: %s is not a published event", ev.EventName())

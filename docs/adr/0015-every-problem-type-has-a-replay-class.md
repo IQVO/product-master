@@ -109,6 +109,9 @@ other handler.
 | `pack-level-order` | RETRYABLE | 409 | mixed slug: a missing `childGtin` is the request alone (`packaging_declare.go:59-60`) but a child level not active yet is state another request clears (104-105); splitting is a recorded follow-up |
 | `pack-dimensions-below-contents` | RETRYABLE | 409 | the pack weight and the child's weight both move (declared dimensions, newer measurements; `packaging_declare.go:159`) |
 | `pack-level-in-use` | RETRYABLE | 409 | the active parent that names the level as its child is retired by another request ([ADR 0017](./0017-retiring-a-referenced-pack-level-is-refused.md)); the same key then retries and retires the level |
+| `invalid-stacking` | FINAL | 400 | the stacking body alone ([ADR 0019](./0019-stackability-and-orientation-are-declared-per-pack-level.md)) |
+| `stacking-not-supported-for-level` | FINAL | 422 | the level of the path alone |
+| `stacking-not-declared` | RETRYABLE | 404 | the declaration arrives by another request |
 | `concurrent-modification` | RETRYABLE | 409 | the optimistic-lock guard of the version-guarded `Save` (`writer.go` `persist`) |
 
 ## Judgement calls
