@@ -46,7 +46,7 @@ func startOutboxRelay(store outboxrelay.Store, brokers []string, logger *slog.Lo
 		logger.Info("outbox relay running", "interval", interval, "max_attempts", maxAttempts, "brokers", brokers,
 			"topics", []string{outboundkafka.Topic, outboundkafka.AnalyticsTopic})
 		if err := relay.Run(ctx); !errors.Is(err, context.Canceled) {
-			logger.Error("outbox relay stopped", "error", errdesc.Safe(err))
+			logger.Error("outbox relay stopped", "error", errdesc.Line(err))
 		}
 	}()
 	return w, stop, nil

@@ -103,7 +103,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("product-projector exited with error", "error", errdesc.Safe(err))
+		slog.Error("product-projector exited with error", "error", errdesc.Line(err))
 		os.Exit(1)
 	}
 }
@@ -179,7 +179,7 @@ func run() error {
 	case err := <-consumerDone:
 		// Cancelled on purpose just above: only a real failure is worth a line.
 		if err != nil && !errors.Is(err, context.Canceled) {
-			logger.Warn("analytics consumer stopped with an error during shutdown", "error", errdesc.Safe(err))
+			logger.Warn("analytics consumer stopped with an error during shutdown", "error", errdesc.Line(err))
 		}
 	case <-ctx.Done():
 		logger.Warn("analytics consumer did not stop before the shutdown deadline")

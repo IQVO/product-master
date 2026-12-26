@@ -53,7 +53,7 @@ const workerDrainTimeout = 10 * time.Second
 
 func main() {
 	if err := run(context.Background()); err != nil {
-		slog.Error("service exited with error", "error", errdesc.Safe(err))
+		slog.Error("service exited with error", "error", errdesc.Line(err))
 		os.Exit(1)
 	}
 }
