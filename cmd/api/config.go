@@ -10,6 +10,7 @@ import (
 	"time"
 
 	outboxrelay "github.com/claudioed/product-master/internal/adapters/outbound/outbox"
+	"github.com/claudioed/product-master/internal/adapters/outbound/telemetry"
 )
 
 func getenv(key, fallback string) string {
@@ -33,7 +34,7 @@ func newLogger(level string) *slog.Logger {
 	default:
 		lvl = slog.LevelInfo
 	}
-	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl}))
+	return slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})))
 }
 
 // parseRelayInterval reads OUTBOX_RELAY_INTERVAL (Go duration or plain

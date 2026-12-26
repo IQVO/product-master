@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -150,17 +151,19 @@ func TestOutboxTrace_TraceparentCrossesTheOutboxToKafka(t *testing.T) {
 
 	msg := readOne(t, ctx, brokers, topic)
 	got, ok := headerValue(msg.Headers, "traceparent")
-	if !ok || got != wantTraceparent {
-		t.Fatalf("Kafka traceparent = %q (present=%v), want %q", got, ok, wantTraceparent)
+	// The relay's producer span (ADR 0018) takes over the parent id, in the
+	// request's trace.
+	if !ok || !strings.HasPrefix(got, "00-"+want.TraceID().String()+"-") || got == wantTraceparent {
+		t.Fatalf("Kafka traceparent = %q (present=%v), want a producer span of the trace of %q", got, ok, wantTraceparent)
 	}
 	if ct, _ := headerValue(msg.Headers, "content-type"); ct == "" {
 		t.Fatalf("content-type header lost on the outbox path: %+v", msg.Headers)
 	}
 	consumerCtx := otel.GetTextMapPropagator().Extract(context.Background(), kafkaHeaderCarrier(msg.Headers))
 	parent := trace.SpanContextFromContext(consumerCtx)
-	if parent.TraceID() != want.TraceID() || parent.SpanID() != want.SpanID() || !parent.IsRemote() {
-		t.Fatalf("consumer would parent on %s/%s (remote=%v), want the request span %s/%s",
-			parent.TraceID(), parent.SpanID(), parent.IsRemote(), want.TraceID(), want.SpanID())
+	if parent.TraceID() != want.TraceID() || !parent.IsRemote() {
+		t.Fatalf("consumer would parent on trace %s (remote=%v), want the request trace %s",
+			parent.TraceID(), parent.IsRemote(), want.TraceID())
 	}
 }
 

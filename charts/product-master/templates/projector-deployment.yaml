@@ -63,6 +63,8 @@ spec:
             {{- if .Values.otel.enabled }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ .Values.otel.endpoint | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.otel.serviceName | printf "%s-projector" | quote }}
             {{- end }}
             - name: ANALYTICS_DATABASE_URL
               valueFrom:

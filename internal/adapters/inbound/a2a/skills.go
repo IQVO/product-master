@@ -71,20 +71,34 @@ type declarePackLevelArgs struct {
 // skill run is exactly one request mapped to one answer (ADR 0012).
 func answer(ctx context.Context, deps Deps, ec *a2asrv.ExecutorContext) a2a.Event {
 	req, problem := parseSkillRequest(ec)
+
+	// The skill id is client text: only advertised ids reach the span.
+	skill := spanSkill(req.Skill)
+	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+skill)
+	defer span.End()
+	span.SetAttributes(attribute.String("a2a.skill", skill))
 	if problem != nil {
+		span.SetStatus(codes.Error, problem.Title)
 		return reply(ec, envelope{Skill: "", Problem: problem}, problem.summary())
 	}
 
-	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+req.Skill)
-	defer span.End()
-	span.SetAttributes(attribute.String("a2a.skill", req.Skill))
-
 	dto, problem := run(ctx, deps, req)
 	if problem != nil {
-		span.SetStatus(codes.Error, problem.Detail)
+		// Detail quotes client values; the Title is a fixed text.
+		span.SetStatus(codes.Error, problem.Title)
 		return reply(ec, envelope{Skill: req.Skill, Problem: problem}, problem.summary())
 	}
 	return reply(ec, envelope{Skill: req.Skill, Data: dto}, dto.Summary())
+}
+
+// spanSkill maps a client-chosen skill id to a bounded span label.
+func spanSkill(skill string) string {
+	switch skill {
+	case skillProductProfile, skillDeclarePackLevel:
+		return skill
+	default:
+		return "unknown"
+	}
 }
 
 // run dispatches one validated request to its skill.
@@ -185,17 +199,17 @@ func (d Deps) productProfile(ctx context.Context, rawArgs json.RawMessage) (prod
 	if gtin != "" {
 		res, err := d.ResolveGTIN.Handle(ctx, gtin)
 		if err != nil {
-			return productProfile{}, problemFromUseCase(err)
+			return productProfile{}, problemFromUseCase(ctx, err)
 		}
 		p, err := d.GetProduct.Handle(ctx, string(res.SKU))
 		if err != nil {
-			return productProfile{}, problemFromUseCase(err)
+			return productProfile{}, problemFromUseCase(ctx, err)
 		}
 		return toProductProfile(p, &res.Def), nil
 	}
 	p, err := d.GetProduct.Handle(ctx, args.SKU)
 	if err != nil {
-		return productProfile{}, problemFromUseCase(err)
+		return productProfile{}, problemFromUseCase(ctx, err)
 	}
 	return toProductProfile(p, nil), nil
 }
@@ -214,7 +228,7 @@ func (d Deps) declarePackLevel(ctx context.Context, rawArgs json.RawMessage) (pa
 	}
 	res, err := d.DeclarePackLevel.Handle(ctx, args.command())
 	if err != nil {
-		return packLevelDeclared{}, problemFromUseCase(err)
+		return packLevelDeclared{}, problemFromUseCase(ctx, err)
 	}
 	return toPackLevelDeclared(res), nil
 }

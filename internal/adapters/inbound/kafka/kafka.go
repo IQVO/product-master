@@ -119,17 +119,25 @@ func (l *consumeLoop) run(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := l.retryUntilOK(ctx, policy, sleep, "handling", msg, func() error { return l.handle(ctx, msg) }); err != nil {
-			return err
-		}
-		// A failed commit is retried too: the work is already durable, and a
-		// redelivery after a crash is skipped by the processed-event claim.
-		if err := l.retryUntilOK(ctx, policy, sleep, "offset commit", msg, func() error {
-			return l.reader.CommitMessages(ctx, msg)
-		}); err != nil {
+		if err := l.process(ctx, policy, sleep, msg); err != nil {
 			return err
 		}
 	}
+}
+
+// process handles and commits one message inside its consumer span, so every
+// retry and failure line of the message carries the same trace_id.
+func (l *consumeLoop) process(ctx context.Context, policy RetryPolicy, sleep sleepFunc, msg kafkago.Message) error {
+	ctx, span := startConsumeSpan(ctx, msg)
+	defer span.End()
+	if err := l.retryUntilOK(ctx, policy, sleep, "handling", msg, func() error { return l.handle(ctx, msg) }); err != nil {
+		return err
+	}
+	// A failed commit is retried too: the work is already durable, and a
+	// redelivery after a crash is skipped by the processed-event claim.
+	return l.retryUntilOK(ctx, policy, sleep, "offset commit", msg, func() error {
+		return l.reader.CommitMessages(ctx, msg)
+	})
 }
 
 // retryUntilOK runs op until it returns nil, sleeping with capped
@@ -146,8 +154,9 @@ func (l *consumeLoop) retryUntilOK(ctx context.Context, p RetryPolicy, sleep sle
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		markFailed(ctx, what+" failed: "+describeErr(err))
 		l.logger.ErrorContext(ctx, l.name+" "+what+" failed; retrying the same message",
-			"error", sanitizeErr(err), "partition", msg.Partition, "offset", msg.Offset, "attempt", attempt, "retry_in", delay)
+			"error", describeErr(err), "partition", msg.Partition, "offset", msg.Offset, "attempt", attempt, "retry_in", delay)
 		if err := sleep(ctx, delay); err != nil {
 			return err
 		}

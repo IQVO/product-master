@@ -8,10 +8,10 @@ sidebar_label: Observability
 
 What each binary emits (traces, metrics, logs), where it goes, and what to
 alert on. Everything below is wired in
-`internal/adapters/outbound/telemetry`, the routers in
-`internal/adapters/inbound/http` and `cmd/mcp/router.go`, and the libraries
-pinned in `go.mod` (otelchi v0.12.3, OpenTelemetry Go v1.47.0, contrib runtime
-v0.72.0, Prometheus client v1.24.1). There is **one** custom business instrument,
+`internal/adapters/outbound/telemetry`, the shared HTTP chain in
+`internal/adapters/httpobs`, the Postgres tracer in
+`internal/adapters/outbound/pgtrace`, and the libraries pinned in `go.mod`
+([ADR 0018](/docs/adr/0018-fleet-observability-standard-v2)). There is **one** custom business instrument,
 `product_master.products.registered`, listed under Metric instruments.
 
 ## Signals per binary
@@ -20,8 +20,9 @@ v0.72.0, Prometheus client v1.24.1). There is **one** custom business instrument
 | --- | --- | --- | --- | --- |
 | `cmd/api` | `product-master` | yes | yes (Go and process collectors) | JSON on stdout |
 | `cmd/mcp` | `product-master-mcp` | yes | no | JSON on stdout |
+| `cmd/a2a` | `product-master-a2a` | yes | no | JSON on stdout |
 | `cmd/product-reports` | `product-master-reports` | yes | no | JSON on stdout |
-| `cmd/product-projector` | `product-master-projector` | metrics (Go runtime) and the resource identity; it opens no spans ([ADR 0008](/docs/adr/0008-projector-telemetry-and-environment)) | no | JSON on stdout |
+| `cmd/product-projector` | `product-master-projector` | yes | no | JSON on stdout |
 
 ### Export
 
@@ -29,6 +30,9 @@ v0.72.0, Prometheus client v1.24.1). There is **one** custom business instrument
   `localhost:4317`; the chart sets
   `otel-collector.observability.svc.cluster.local:4317`).
 - Traces: batch span processor. Metrics: periodic reader every **30s**.
+- `OTEL_SERVICE_NAME`, when set, replaces the binary's own `service.name`
+  (the chart renders it from `otel.serviceName` plus the component suffix).
+  `OTEL_TRACES_SAMPLER` is honoured.
 - Propagation: W3C `traceparent` and `baggage`.
 - Resource attributes: `service.name`, `service.version` (`SERVICE_VERSION`,
   default `dev`), `deployment.environment.name` (`ENVIRONMENT`, default
@@ -43,7 +47,9 @@ All of them come from libraries except `product_master.products.registered`, the
 
 | Instrument | Type | Unit | Attributes | Emitted by | Source |
 | --- | --- | --- | --- | --- | --- |
-| `http.server.request.duration` | Float64 histogram (buckets 5 ms to 10 s) | `s` | `http.method`, `http.scheme`, `http.route` (the chi pattern, e.g. `/products/{sku}`); scope attribute `service.name` | api, mcp, reports | otelchi `metric.NewServerRequestDuration`, wired in `internal/adapters/inbound/http/server.go`, `reports_handler.go`, `cmd/mcp/router.go` |
+| `http.server.request.duration` | Float64 histogram (buckets 5 ms to 10 s) | `s` | `http.method`, `http.scheme`, `http.route` (the chi pattern, e.g. `/products/{sku}`); scope attribute `service.name` | api, mcp, a2a, reports | otelchi `metric.NewServerRequestDuration`, wired by `httpobs.UseObservability` |
+| `http.server.active_requests` | Int64 up-down counter | | | api, mcp, a2a, reports | same chain |
+| `pgxpool.*`, `db.client.*` | pool statistics and operation durations | | | every pool | otelpgx |
 | `product_master.products.registered` | Int64 counter | `{product}` | `outcome` (`created`, `description_changed`, `unchanged`) | api | `telemetry.ProductMetrics`, created in `cmd/api/main.go` and incremented on every `RegisterProduct` call; OTLP only (`GET /metrics` serves just the Go and process collectors) |
 | `go.memory.used` | Int64 observable up-down counter | `By` | `go.memory.type` (`stack`, `other`) | api, mcp, reports, projector | contrib `runtime.Start` in `telemetry.Setup` |
 | `go.memory.limit` | Int64 observable up-down counter | `By` | | api, mcp, reports, projector | same (only reported when a memory limit is set) |
@@ -78,13 +84,16 @@ dashboards query them: `http_server_request_duration_seconds_bucket` and
 
 ## Traces
 
-- Every REST, reports and MCP request runs inside a server span created by
-  `otelchi.Middleware` with `WithChiRoutes`. The span name is the matched chi
-  route pattern without the method, for example `/products/{sku}`,
-  `/products/{sku}/dimensions/measured`, `/reports/master-data-quality`; MCP
-  requests get the span of the chi mount that serves them (`/mcp` or `/`).
-- There are no hand-written spans: the use cases, the Postgres adapters, the
-  outbox relay and the Kafka consumers create none.
+- Every REST, reports, MCP and A2A request runs inside a server span created
+  by `otelchi.Middleware`, named after the matched chi route pattern.
+  `/healthz` and `/readyz` produce no span, metric or request log line.
+- Postgres queries are child spans (otelpgx) with statement text only: no
+  argument values, and a failure keeps its SQLSTATE but not the server text.
+- MCP tool calls (`mcp.tool <name>`) and A2A skills (`a2a.skill <id>`) have one
+  span each; names a client invents are reported as `unknown`.
+- The relay opens one `kafka.publish <topic>` producer span per message, the
+  projector one `kafka.consume <topic>` consumer span per message, and each
+  dead-letter publish one producer span.
 - **Trace context crosses the outbox** ([ADR 0009](/docs/adr/0009-trace-context-crosses-the-outbox)):
   `postgres.OutboxRepo.Insert` injects the request span's W3C context
   (`traceparent`, and `tracestate`/`baggage` when present) into each
@@ -97,7 +106,9 @@ dashboards query them: `http_server_request_duration_seconds_bucket` and
 ## Logs
 
 All four binaries log JSON with `log/slog` to stdout (`time`, `level`, `msg`
-plus fields); `LOG_LEVEL` sets the threshold. Logs carry no trace or span id.
+plus fields); `LOG_LEVEL` sets the threshold. A line written inside a span carries `trace_id` and `span_id`; every HTTP
+request is logged once as `http request` (method, route pattern, status,
+bytes, duration, request id).
 In the k3s cluster Alloy ships them to Loki with the label
 `app=product-master` (from the `app.kubernetes.io/name` pod label).
 
