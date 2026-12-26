@@ -10,6 +10,7 @@ import (
 
 	"github.com/claudioed/product-master/internal/adapters/httpobs"
 	"github.com/claudioed/product-master/internal/analytics/report"
+	"github.com/claudioed/product-master/internal/application/errdesc"
 )
 
 // ReportsServiceName labels the reports binary for logs/spans/metrics,
@@ -132,7 +133,7 @@ func (s *ReportsServer) handleFreshness(w http.ResponseWriter, r *http.Request) 
 // writeReportStoreError is the 500 for a failed analytical query. The cause
 // is logged, never echoed: it can carry SQL and connection details.
 func writeReportStoreError(w http.ResponseWriter, r *http.Request, err error) {
-	slog.ErrorContext(r.Context(), "report query failed", "error", logReplacer.Replace(err.Error()), "path", sanitizeLog(r.URL.Path))
+	slog.ErrorContext(r.Context(), "report query failed", "error", logReplacer.Replace(errdesc.Safe(err)), "path", sanitizeLog(r.URL.Path))
 	writeReportProblem(w, r, http.StatusInternalServerError, "report-store-error",
 		"The report could not be served", "the analytical database query failed")
 }

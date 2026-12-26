@@ -28,6 +28,7 @@ import (
 	inboundhttp "github.com/claudioed/product-master/internal/adapters/inbound/http"
 	"github.com/claudioed/product-master/internal/adapters/outbound/analyticsstore"
 	"github.com/claudioed/product-master/internal/adapters/outbound/telemetry"
+	"github.com/claudioed/product-master/internal/application/errdesc"
 	"github.com/claudioed/product-master/internal/bootretry"
 )
 
@@ -37,7 +38,7 @@ var errMissingAnalyticsURL = errors.New("ANALYTICS_DATABASE_URL is required: the
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("product-reports exited with error", "error", err)
+		slog.Error("product-reports exited with error", "error", errdesc.Line(err))
 		os.Exit(1)
 	}
 }

@@ -11,6 +11,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/claudioed/product-master/internal/application/errdesc"
 )
 
 // DLQSuffix is appended to a consumed topic to name its dead-letter topic
@@ -53,7 +55,7 @@ func deadLetterMessage(msg kafkago.Message, cause error, failedAt time.Time) kaf
 		kafkago.Header{Key: "x-dlq-source-topic", Value: []byte(msg.Topic)},
 		kafkago.Header{Key: "x-dlq-source-partition", Value: []byte(strconv.Itoa(msg.Partition))},
 		kafkago.Header{Key: "x-dlq-source-offset", Value: []byte(strconv.FormatInt(msg.Offset, 10))},
-		kafkago.Header{Key: "x-dlq-error", Value: []byte(cause.Error())},
+		kafkago.Header{Key: "x-dlq-error", Value: []byte(errdesc.Safe(cause))},
 		kafkago.Header{Key: "x-dlq-failed-at", Value: []byte(failedAt.UTC().Format(time.RFC3339))},
 	)
 	return kafkago.Message{Key: msg.Key, Value: msg.Value, Headers: headers}
