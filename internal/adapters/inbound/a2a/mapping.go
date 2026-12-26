@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/claudioed/product-master/internal/application/errdesc"
 	"github.com/claudioed/product-master/internal/application/repository"
 	"github.com/claudioed/product-master/internal/application/usecases"
 	"github.com/claudioed/product-master/internal/domain/product"
@@ -303,6 +304,6 @@ func problemFromUseCase(ctx context.Context, err error) *problem {
 // internal-error problem. The error itself is logged, never shown: it may
 // carry infrastructure detail (DSNs, SQL).
 func problemInternal(ctx context.Context, err error) *problem {
-	slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(err.Error()))
+	slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(errdesc.Safe(err)))
 	return &problem{Type: problemTypeBase + "internal-error", Title: "Internal server error", Detail: "the skill failed; see server logs (trace id in the response metadata)", Status: http.StatusInternalServerError}
 }
