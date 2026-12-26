@@ -36,7 +36,7 @@ func (d Deps) registerResources(server *mcp.Server) {
 		}
 		p, err := d.GetProduct.Handle(ctx, sku)
 		if err != nil {
-			return nil, mapError(err)
+			return nil, mapError(ctx, err)
 		}
 		body, err := json.Marshal(packLevelsOutputFor(p))
 		if err != nil {

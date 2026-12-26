@@ -121,6 +121,17 @@ for template in deployment.yaml mcp-deployment.yaml a2a-deployment.yaml projecto
   grep -q 'name: OTEL_EXPORTER_OTLP_ENDPOINT' <<<"$rendered" || fail "$template does not set OTEL_EXPORTER_OTLP_ENDPOINT with otel.enabled"
 done
 
+# Observability standard v2: a distinct OTEL_SERVICE_NAME per component.
+for pair in deployment.yaml:product-master mcp-deployment.yaml:product-master-mcp a2a-deployment.yaml:product-master-a2a \
+  projector-deployment.yaml:product-master-projector reports-deployment.yaml:product-master-reports; do
+  rendered="$(render_only "${pair%%:*}" "${base[@]}" "${analytics[@]}" --set mcp.enabled=true --set a2a.enabled=true)"
+  [[ "$(env_value "$rendered" OTEL_SERVICE_NAME)" == "${pair#*:}" ]] || fail "${pair%%:*} must set OTEL_SERVICE_NAME=${pair#*:}"
+done
+colocated="$(render_only agents-deployment.yaml "${base[@]}" --set mcp.enabled=true --set a2a.enabled=true --set agents.colocate=true)"
+for name in product-master-mcp product-master-a2a; do
+  grep -q "value: \"\?$name\"\?$" <<<"$colocated" || fail "the colocated agents pod does not set OTEL_SERVICE_NAME=$name"
+done
+
 # --- refusals: the mandatory values name themselves --------------------------------
 expect_refusal() { # expect_refusal <why> <needle> <helm args...>
   local why="$1" needle="$2" err; shift 2

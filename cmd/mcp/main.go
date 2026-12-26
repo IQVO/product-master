@@ -42,6 +42,7 @@ import (
 	outboundkafka "github.com/claudioed/product-master/internal/adapters/outbound/kafka"
 	"github.com/claudioed/product-master/internal/adapters/outbound/postgres"
 	"github.com/claudioed/product-master/internal/adapters/outbound/telemetry"
+	"github.com/claudioed/product-master/internal/application/errdesc"
 	"github.com/claudioed/product-master/internal/application/usecases"
 	"github.com/claudioed/product-master/internal/bootretry"
 )
@@ -54,7 +55,7 @@ var errNoDatabase = errors.New("DATABASE_URL is required: this context runs on r
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("mcp server exited with error", "error", err)
+		slog.Error("mcp server exited with error", "error", errdesc.Line(err))
 		os.Exit(1)
 	}
 }
@@ -189,7 +190,7 @@ func newLogger(level string) *slog.Logger {
 	default:
 		lvl = slog.LevelInfo
 	}
-	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl}))
+	return slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})))
 }
 
 func getenv(key, fallback string) string {

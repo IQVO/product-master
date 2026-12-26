@@ -42,6 +42,7 @@ import (
 	"github.com/claudioed/product-master/internal/adapters/outbound/analyticsstore"
 	outboundkafka "github.com/claudioed/product-master/internal/adapters/outbound/kafka"
 	"github.com/claudioed/product-master/internal/adapters/outbound/telemetry"
+	"github.com/claudioed/product-master/internal/application/errdesc"
 	"github.com/claudioed/product-master/internal/bootretry"
 )
 
@@ -102,7 +103,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("product-projector exited with error", "error", err)
+		slog.Error("product-projector exited with error", "error", errdesc.Line(err))
 		os.Exit(1)
 	}
 }
@@ -178,7 +179,7 @@ func run() error {
 	case err := <-consumerDone:
 		// Cancelled on purpose just above: only a real failure is worth a line.
 		if err != nil && !errors.Is(err, context.Canceled) {
-			logger.Warn("analytics consumer stopped with an error during shutdown", "error", err)
+			logger.Warn("analytics consumer stopped with an error during shutdown", "error", errdesc.Line(err))
 		}
 	case <-ctx.Done():
 		logger.Warn("analytics consumer did not stop before the shutdown deadline")
@@ -274,5 +275,5 @@ func newLogger(level string) *slog.Logger {
 	default:
 		lvl = slog.LevelInfo
 	}
-	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl}))
+	return slog.New(telemetry.WithTraceContext(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})))
 }

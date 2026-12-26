@@ -1,6 +1,7 @@
 package a2a
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/claudioed/product-master/internal/application/errdesc"
 	"github.com/claudioed/product-master/internal/application/repository"
 	"github.com/claudioed/product-master/internal/application/usecases"
 	"github.com/claudioed/product-master/internal/domain/product"
@@ -289,19 +291,19 @@ func toPackLevelDeclared(res usecases.DeclarePackLevelResult) packLevelDeclared 
 // 500 -- so the calling agent always receives a structured result. The
 // shared domain error texts name the same camelCase arguments this surface
 // offers (unitsPerPack, qtyOfChild, ...), so no alias needs rewording here.
-func problemFromUseCase(err error) *problem {
+func problemFromUseCase(ctx context.Context, err error) *problem {
 	for _, entry := range problemCatalogue {
 		if errors.Is(err, entry.err) {
 			return &problem{Type: problemTypeBase + entry.p.slug, Title: entry.p.title, Detail: err.Error(), Status: entry.p.status}
 		}
 	}
-	return problemInternal(err)
+	return problemInternal(ctx, err)
 }
 
 // problemInternal answers an unrecognised error as the REST adapter's
 // internal-error problem. The error itself is logged, never shown: it may
 // carry infrastructure detail (DSNs, SQL).
-func problemInternal(err error) *problem {
-	slog.Error("a2a skill failed", "error", logReplacer.Replace(err.Error()))
+func problemInternal(ctx context.Context, err error) *problem {
+	slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(errdesc.Safe(err)))
 	return &problem{Type: problemTypeBase + "internal-error", Title: "Internal server error", Detail: "the skill failed; see server logs (trace id in the response metadata)", Status: http.StatusInternalServerError}
 }

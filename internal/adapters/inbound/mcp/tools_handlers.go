@@ -10,7 +10,7 @@ import (
 func (d Deps) getProduct(ctx context.Context, in skuInput) (productView, error) {
 	p, err := d.GetProduct.Handle(ctx, in.SKU)
 	if err != nil {
-		return productView{}, mapError(err)
+		return productView{}, mapError(ctx, err)
 	}
 	return toProduct(p), nil
 }
@@ -20,7 +20,7 @@ func (d Deps) listProducts(ctx context.Context, in listProductsInput) (productPa
 		Limit: in.Limit, Cursor: in.Cursor, HandlingTag: in.HandlingTag, Classified: in.Classified,
 	})
 	if err != nil {
-		return productPageView{}, mapError(err)
+		return productPageView{}, mapError(ctx, err)
 	}
 	out := productPageView{Items: make([]productView, 0, len(page.Items)), NextCursor: page.NextCursor}
 	for _, p := range page.Items {
@@ -32,11 +32,11 @@ func (d Deps) listProducts(ctx context.Context, in listProductsInput) (productPa
 func (d Deps) getProductClassification(ctx context.Context, in skuInput) (productClassificationView, error) {
 	p, err := d.GetProduct.Handle(ctx, in.SKU)
 	if err != nil {
-		return productClassificationView{}, mapError(err)
+		return productClassificationView{}, mapError(ctx, err)
 	}
 	c, source, err := p.Classification()
 	if err != nil {
-		return productClassificationView{}, mapError(err)
+		return productClassificationView{}, mapError(ctx, err)
 	}
 	cv := toClassification(c, source)
 	return productClassificationView{
@@ -48,7 +48,7 @@ func (d Deps) getProductClassification(ctx context.Context, in skuInput) (produc
 func (d Deps) getPhysicalProfile(ctx context.Context, in skuInput) (physicalProfileOutput, error) {
 	p, err := d.GetProduct.Handle(ctx, in.SKU)
 	if err != nil {
-		return physicalProfileOutput{}, mapError(err)
+		return physicalProfileOutput{}, mapError(ctx, err)
 	}
 	pv := toPhysicalProfile(p.PhysicalProfile())
 	return physicalProfileOutput{
@@ -60,7 +60,7 @@ func (d Deps) getPhysicalProfile(ctx context.Context, in skuInput) (physicalProf
 func (d Deps) resolveGTIN(ctx context.Context, in gtinInput) (gtinView, error) {
 	res, err := d.ResolveGTIN.Handle(ctx, in.GTIN)
 	if err != nil {
-		return gtinView{}, mapError(err)
+		return gtinView{}, mapError(ctx, err)
 	}
 	pl := toPackLevel(res.Def)
 	return gtinView{
@@ -72,7 +72,7 @@ func (d Deps) resolveGTIN(ctx context.Context, in gtinInput) (gtinView, error) {
 func (d Deps) getPackLevels(ctx context.Context, in skuInput) (packLevelsOutput, error) {
 	p, err := d.GetProduct.Handle(ctx, in.SKU)
 	if err != nil {
-		return packLevelsOutput{}, mapError(err)
+		return packLevelsOutput{}, mapError(ctx, err)
 	}
 	return packLevelsOutputFor(p), nil
 }
@@ -87,7 +87,7 @@ func (d Deps) declarePackLevel(ctx context.Context, in declarePackLevelInput) (p
 	}
 	res, err := d.DeclarePackLevel.Handle(ctx, cmd)
 	if err != nil {
-		return packLevelWriteOutput{}, mapError(err)
+		return packLevelWriteOutput{}, mapError(ctx, err)
 	}
 	return packLevelWriteOutput{SKU: string(res.Product.SKU()), Version: res.Product.Version(), PackLevel: toPackLevel(res.Def)}, nil
 }
@@ -95,7 +95,7 @@ func (d Deps) declarePackLevel(ctx context.Context, in declarePackLevelInput) (p
 func (d Deps) retirePackLevel(ctx context.Context, in retirePackLevelInput) (packLevelWriteOutput, error) {
 	p, err := d.RetirePackLevel.Handle(ctx, usecases.RetirePackLevelCommand{SKU: in.SKU, Level: in.Level, Reason: in.Reason})
 	if err != nil {
-		return packLevelWriteOutput{}, mapError(err)
+		return packLevelWriteOutput{}, mapError(ctx, err)
 	}
 	var latest product.PackLevelDef
 	for _, l := range p.PackLevels().Levels() {
