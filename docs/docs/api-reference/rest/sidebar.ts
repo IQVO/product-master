@@ -122,6 +122,18 @@ const sidebar: SidebarsConfig = {
           label: "Record a measurement of one pack",
           className: "api-method put",
         },
+        {
+          type: "doc",
+          id: "api-reference/rest/declare-pack-level-stacking",
+          label: "Declare the stacking of a pack level",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
+          id: "api-reference/rest/get-pack-level-stacking",
+          label: "Get the stacking of a pack level",
+          className: "api-method get",
+        },
       ],
     },
     {

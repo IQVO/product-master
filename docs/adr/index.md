@@ -33,6 +33,7 @@ change of decision is recorded in a new ADR that supersedes the old one.
 | [0016](./0016-the-analytics-consumer-waits-for-its-topic-before-joining.md) | The analytics consumer waits for its topic to exist before joining its group (topic metadata poll, no upper bound, clean cancel; `/readyz` unchanged) | Accepted (2026-12-13); additive; leaves 0010 decision 5 unchanged |
 | [0017](./0017-retiring-a-referenced-pack-level-is-refused.md) | Retiring a pack level that an active level names as its child is refused (`409 pack-level-in-use`, RETRYABLE; top-down only, no cascade) | Accepted (2026-12-19); amends 0011 (new invariant), adds one row to 0015 |
 | [0018](./0018-fleet-observability-standard-v2.md) | Fleet observability standard v2: trace ids in logs, one HTTP chain, Postgres, Kafka, MCP and A2A spans | Accepted (2026-12-25); additive; supersedes the "no spans" consequence of 0008 |
+| [0019](./0019-stackability-and-orientation-are-declared-per-pack-level.md) | Stackability and orientation are declared per INNER/CASE pack level (`ProductStackingDeclared`; retiring the level ends it) | Accepted (2026-12-26); additive; extends 0011 |
 
 ## Where each decision lives in the code
 
@@ -56,6 +57,7 @@ change of decision is recorded in a new ADR that supersedes the old one.
 | 0016 | `internal/adapters/inbound/kafka/{topic_wait,analytics_consumer}.go`, `internal/adapters/inbound/kafka/topic_wait_integration_test.go` |
 | 0017 | `internal/domain/product/{packaging,packaging_declare,packaging_level_def}.go` (`ErrPackLevelInUse`, `RetirePackLevel`, `activeParentsOf`), `internal/adapters/inbound/http/errors.go`, `internal/adapters/inbound/mcp/errors.go`, `internal/adapters/inbound/a2a/mapping.go` |
 | 0018 | `internal/adapters/httpobs`, `internal/adapters/outbound/{telemetry,pgtrace,kafka}`, `internal/adapters/inbound/{kafka,mcp,a2a}` |
+| 0019 | `internal/domain/product/stacking.go`, `internal/application/usecases/stacking.go`, `internal/adapters/inbound/http/stacking_handlers.go`, `internal/adapters/outbound/postgres/migrations/0004_product_stacking.up.sql` |
 
 ## Status notes
 

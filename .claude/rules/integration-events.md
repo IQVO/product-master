@@ -77,6 +77,8 @@ Topic `warehouse.product-master.events`; `subject` and Kafka key = the SKU.
 | `com.warehouse.wms.product-master.product.ProductDimensionsDeclared` | `urn:warehouse:product-master:events:ProductDimensionsDeclared:v1` |
 | `com.warehouse.wms.product-master.product.ProductMeasured` | `urn:warehouse:product-master:events:ProductMeasured:v1` |
 
+| `com.warehouse.wms.product-master.product.ProductStackingDeclared` | `urn:warehouse:product-master:events:ProductStackingDeclared:v1` |
+
 Every payload carries `sku` and `version`. Consumers keep a local copy per SKU
 and apply a message only when `version` > stored version (full-state per
 concern: classification, physical profile). `ProductClassified` keeps

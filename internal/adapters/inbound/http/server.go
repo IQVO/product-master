@@ -40,6 +40,9 @@ type Server struct {
 	RecordPackLevelMeasurement *usecases.RecordPackLevelMeasurement
 	ResolveGTIN                *usecases.ResolveGTIN
 
+	// Stacking (ADR 0019).
+	DeclareStacking *usecases.DeclareStacking
+
 	// Idempotency backs the Idempotency-Key middleware of every POST/PATCH
 	// route (REST API guideline); required.
 	Idempotency ports.IdempotencyStore
@@ -85,6 +88,8 @@ func NewRouter(s *Server) http.Handler {
 	r.Put("/products/{sku}/pack-levels/{level}", s.handleDeclarePackLevel)
 	r.With(requireIdempotencyKey(s.Idempotency)).Post("/products/{sku}/pack-levels/{level}/retirements", s.handleRetirePackLevel)
 	r.Put("/products/{sku}/pack-levels/{level}/measured", s.handleRecordPackLevelMeasurement)
+	r.Put("/products/{sku}/pack-levels/{level}/stacking", s.handleDeclareStacking)
+	r.Get("/products/{sku}/pack-levels/{level}/stacking", s.handleGetStacking)
 	return r
 }
 

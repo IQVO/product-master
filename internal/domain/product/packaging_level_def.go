@@ -35,6 +35,7 @@ type PackLevelDef struct {
 	isDespatchUnit bool
 	effectiveFrom  time.Time
 	effectiveTo    *time.Time
+	stacking       *Stacking
 }
 
 // Level returns the packaging level.

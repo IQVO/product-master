@@ -140,7 +140,8 @@ func (d Deps) registerReadTools(server *mcp.Server) {
 		Name: "get_pack_levels",
 		Description: "Read the packaging hierarchy of one SKU: every pack level it ever declared, retired ones included, lowest level first. " +
 			"Each item has level, gtin, child_gtin and qty_of_child (absent for EACH), units_per_pack (direct factor to eaches), declared " +
-			"dims, the latest measured dimensions, is_orderable, is_despatch_unit, active and the effective dates. Read-only; fails with " +
+			"dims, the latest measured dimensions, is_orderable, is_despatch_unit, active, the effective dates and, on an active INNER or CASE " +
+			"level that declares it, stacking (orientation ANY or UPRIGHT, max_load_on_top_g; 0 means nothing on top). Read-only; fails with " +
 			"product-not-found for an unknown SKU.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: readOnly, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1),

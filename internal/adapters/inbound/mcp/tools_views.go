@@ -84,6 +84,13 @@ type packLevelView struct {
 	Active         bool             `json:"active"`
 	EffectiveFrom  string           `json:"effective_from"`
 	EffectiveTo    string           `json:"effective_to,omitempty"`
+	// Stacking is the declaration of an active INNER or CASE level (ADR 0019).
+	Stacking *stackingView `json:"stacking,omitempty"`
+}
+
+type stackingView struct {
+	Orientation   string `json:"orientation"`
+	MaxLoadOnTopG int64  `json:"max_load_on_top_g"`
 }
 
 type packLevelsOutput struct {
@@ -172,6 +179,9 @@ func toPackLevel(d product.PackLevelDef) packLevelView {
 	}
 	if to, ended := d.EffectiveTo(); ended {
 		out.EffectiveTo = to.UTC().Format(time.RFC3339Nano)
+	}
+	if s, ok := d.Stacking(); ok && d.Active() {
+		out.Stacking = &stackingView{Orientation: string(s.Orientation()), MaxLoadOnTopG: s.MaxLoadOnTopG()}
 	}
 	return out
 }

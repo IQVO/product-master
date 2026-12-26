@@ -65,10 +65,12 @@ func (e *AnalyticsEncoder) encodeOne(ev product.Event, id string) (outbox.Messag
 }
 
 // onAnalytics reports whether ev belongs on the analytics stream: the five
-// unit events do, the pack level events (ADR 0011) are integration-only.
+// unit events do, the pack level events (ADR 0011) and the stacking
+// declaration (ADR 0019) are integration-only.
 func onAnalytics(ev product.Event) bool {
 	switch ev.(type) {
-	case product.ProductPackLevelDeclared, product.ProductPackLevelRetired, product.ProductPackLevelMeasured:
+	case product.ProductPackLevelDeclared, product.ProductPackLevelRetired, product.ProductPackLevelMeasured,
+		product.ProductStackingDeclared:
 		return false
 	default:
 		return true
@@ -119,7 +121,7 @@ func (f *FanoutEncoder) Encode(events ...product.Event) ([]outbox.Message, error
 			return nil, err
 		}
 		if !onAnalytics(ev) {
-			// integration-only (ADR 0011): the analytics projector knows five types
+			// integration-only (ADR 0011, ADR 0019): the analytics projector knows five types
 			out = append(out, in)
 			continue
 		}

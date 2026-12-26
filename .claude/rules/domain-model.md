@@ -31,6 +31,10 @@ paths:
   of declared (`|m-d|*10 > d`).
 - **Version**: starts at 1, +1 per accepted change; published on every event.
 
+- **Stacking** (ADR 0019): `Orientation` `ANY|UPRIGHT` + `MaxLoadOnTopG` on an
+  active INNER or CASE level; retiring or superseding the level ends it.
+  Pallet incompatibility is derived from the classification, never declared.
+
 ## Aggregates
 
 - **Product** (`internal/domain/product`): enforces every invariant above.
@@ -48,6 +52,7 @@ paths:
 - `ProductClassified` (tags, temperature class, DOT class, source): set or replaced.
 - `ProductDimensionsDeclared` (full physical profile): declared set or replaced.
 - `ProductMeasured` (full physical profile): measurement recorded.
+- `ProductStackingDeclared` (level, orientation, max load on top): set or changed.
 
 ## Key use cases (`internal/application/usecases`)
 

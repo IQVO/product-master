@@ -116,3 +116,14 @@ type ProductPackLevelMeasured struct {
 
 // EventName returns "ProductPackLevelMeasured".
 func (ProductPackLevelMeasured) EventName() string { return "ProductPackLevelMeasured" }
+
+// ProductStackingDeclared is raised when the stacking declaration of a pack
+// level is set or changed (ADR 0019).
+type ProductStackingDeclared struct {
+	Header
+	Level    PackLevel
+	Stacking Stacking
+}
+
+// EventName returns "ProductStackingDeclared".
+func (ProductStackingDeclared) EventName() string { return "ProductStackingDeclared" }

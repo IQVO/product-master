@@ -260,4 +260,22 @@ interactions:
       criticality: best-effort
       onFailure: outbox-retry
 
+  # --- DeclareStacking
+  - id: declare-stacking-publish-product-stacking-declared
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductStackingDeclared }
+    business:
+      capability: product.packaging-hierarchy
+      process: pack-level-stacking
+      useCase: DeclareStacking
+      triggers:
+        - { kind: api, via: rest, ref: declarePackLevelStacking, actor: "human:master-data-steward" }
+      purpose: Publish how an INNER or CASE pack may be placed and how much weight it carries (ADR 0019).
+      criticality: best-effort
+      onFailure: outbox-retry
+
 subscriptions: []
