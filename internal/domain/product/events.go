@@ -127,3 +127,13 @@ type ProductStackingDeclared struct {
 
 // EventName returns "ProductStackingDeclared".
 func (ProductStackingDeclared) EventName() string { return "ProductStackingDeclared" }
+
+// ProductShelfLifeDeclared is raised when the shelf-life rule of a product is
+// set or changed. It carries the full rule (ADR 0020).
+type ProductShelfLifeDeclared struct {
+	Header
+	ShelfLife ShelfLife
+}
+
+// EventName returns "ProductShelfLifeDeclared".
+func (ProductShelfLifeDeclared) EventName() string { return "ProductShelfLifeDeclared" }

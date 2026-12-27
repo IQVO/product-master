@@ -24,6 +24,7 @@ type Product struct {
 	source         ClassificationSource
 	profile        PhysicalProfile
 	packaging      PackagingHierarchy
+	shelfLife      *ShelfLife
 	version        int64
 }
 
