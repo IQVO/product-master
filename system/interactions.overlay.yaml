@@ -278,4 +278,22 @@ interactions:
       criticality: best-effort
       onFailure: outbox-retry
 
+  # --- DeclareShelfLife
+  - id: declare-shelf-life-publish-product-shelf-life-declared
+    technology: event.publish
+    operation:
+      asset: product-master/asyncapi
+      id: receiveProductEvents
+      effect: write
+      event: { channel: warehouse.product-master.events, type: com.warehouse.wms.product-master.product.ProductShelfLifeDeclared }
+    business:
+      capability: product.shelf-life
+      process: shelf-life-declaration
+      useCase: DeclareShelfLife
+      triggers:
+        - { kind: api, via: rest, ref: declareProductShelfLife, actor: "human:master-data-steward" }
+      purpose: Publish what the date on a product's goods means and how many days must remain at receipt and at ship (ADR 0020).
+      criticality: best-effort
+      onFailure: outbox-retry
+
 subscriptions: []

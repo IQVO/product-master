@@ -86,6 +86,7 @@ func newFixture(t *testing.T) *fixture {
 		RetirePackLevel:            &usecases.RetirePackLevel{Writer: w},
 		RecordPackLevelMeasurement: &usecases.RecordPackLevelMeasurement{Writer: w},
 		DeclareStacking:            &usecases.DeclareStacking{Writer: w},
+		DeclareShelfLife:           &usecases.DeclareShelfLife{Writer: w},
 		ResolveGTIN:                &usecases.ResolveGTIN{Products: repo},
 
 		Idempotency: memory.NewIdempotencyStore(),

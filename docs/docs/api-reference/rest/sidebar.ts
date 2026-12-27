@@ -32,6 +32,18 @@ const sidebar: SidebarsConfig = {
           label: "Get a product",
           className: "api-method get",
         },
+        {
+          type: "doc",
+          id: "api-reference/rest/declare-product-shelf-life",
+          label: "Declare the shelf life of a product",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
+          id: "api-reference/rest/get-product-shelf-life",
+          label: "Get the shelf life of a product",
+          className: "api-method get",
+        },
       ],
     },
     {

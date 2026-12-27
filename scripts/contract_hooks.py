@@ -17,6 +17,9 @@ names why it is here and what retires it.
 * idempotency  — Idempotency-Key: the description says 1 to 128 printable ASCII
   characters, the schema only bounds the length; same oasdiff classification
   (request-parameter-pattern-added) and same deferral.
+* shelf-life   — minDaysAtShip <= minDaysAtReceipt <= totalShelfLifeDays, and NONE
+  carries no days (ADR 0020): rules between fields that no OpenAPI 3.0 schema
+  expresses. The refusals are tested in internal/domain/product.
 """
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote
@@ -43,6 +46,22 @@ def _walk(value):
     if isinstance(value, list):
         return [_walk(item) for item in value]
     return value
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _coherent_shelf_life(body):
+    """Bring a generated shelf-life rule in line with its cross-field rules."""
+    if body["dateBasis"] == "NONE":
+        return {"dateBasis": "NONE"}
+    total, at_receipt = body.get("totalShelfLifeDays"), body.get("minDaysAtReceipt", 0)
+    if _is_int(total) and _is_int(at_receipt) and at_receipt > total:
+        body["minDaysAtReceipt"] = at_receipt = total
+    if _is_int(at_receipt) and _is_int(body.get("minDaysAtShip")) and body["minDaysAtShip"] > at_receipt:
+        body["minDaysAtShip"] = at_receipt
+    return body
 
 
 @schemathesis.hook
@@ -77,6 +96,8 @@ def map_headers(context, headers):
 @schemathesis.hook
 def map_body(context, body):
     body = _walk(body)  # control-chars
+    if isinstance(body, dict) and "dateBasis" in body:  # shelf-life
+        return _coherent_shelf_life(body)
     measured_at = body.get("measuredAt") if isinstance(body, dict) else None
     if isinstance(measured_at, str):  # measured-at
         try:

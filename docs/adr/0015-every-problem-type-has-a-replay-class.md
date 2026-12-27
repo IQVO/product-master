@@ -112,6 +112,8 @@ other handler.
 | `invalid-stacking` | FINAL | 400 | the stacking body alone ([ADR 0019](./0019-stackability-and-orientation-are-declared-per-pack-level.md)) |
 | `stacking-not-supported-for-level` | FINAL | 422 | the level of the path alone |
 | `stacking-not-declared` | RETRYABLE | 404 | the declaration arrives by another request |
+| `invalid-shelf-life` | FINAL | 400 | the shelf-life body alone ([ADR 0020](./0020-shelf-life-is-declared-per-product.md)) |
+| `shelf-life-not-declared` | RETRYABLE | 404 | the declaration arrives by another request |
 | `concurrent-modification` | RETRYABLE | 409 | the optimistic-lock guard of the version-guarded `Save` (`writer.go` `persist`) |
 
 ## Judgement calls

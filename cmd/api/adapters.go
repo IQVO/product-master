@@ -54,6 +54,7 @@ func buildServer(ad adapters, readiness *inboundhttp.Readiness, metrics http.Han
 		RetirePackLevel:            &usecases.RetirePackLevel{Writer: w},
 		RecordPackLevelMeasurement: &usecases.RecordPackLevelMeasurement{Writer: w},
 		DeclareStacking:            &usecases.DeclareStacking{Writer: w},
+		DeclareShelfLife:           &usecases.DeclareShelfLife{Writer: w},
 		ResolveGTIN:                &usecases.ResolveGTIN{Products: ad.products},
 
 		Idempotency: ad.idempotency,

@@ -43,6 +43,9 @@ type Server struct {
 	// Stacking (ADR 0019).
 	DeclareStacking *usecases.DeclareStacking
 
+	// Shelf life (ADR 0020).
+	DeclareShelfLife *usecases.DeclareShelfLife
+
 	// Idempotency backs the Idempotency-Key middleware of every POST/PATCH
 	// route (REST API guideline); required.
 	Idempotency ports.IdempotencyStore
@@ -82,6 +85,8 @@ func NewRouter(s *Server) http.Handler {
 	r.Put("/products/{sku}/dimensions/declared", s.handleDeclareDimensions)
 	r.Put("/products/{sku}/dimensions/measured", s.handleRecordMeasurement)
 	r.Get("/products/{sku}/physical-profile", s.handleGetPhysicalProfile)
+	r.Put("/products/{sku}/shelf-life", s.handleDeclareShelfLife)
+	r.Get("/products/{sku}/shelf-life", s.handleGetShelfLife)
 
 	r.Get("/gtins/{gtin}", s.handleResolveGTIN)
 	r.Get("/products/{sku}/pack-levels", s.handleListPackLevels)

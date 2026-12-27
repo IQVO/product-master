@@ -110,6 +110,7 @@ func (w *world) start() {
 		RetirePackLevel:            &usecases.RetirePackLevel{Writer: writer},
 		RecordPackLevelMeasurement: &usecases.RecordPackLevelMeasurement{Writer: writer},
 		DeclareStacking:            &usecases.DeclareStacking{Writer: writer},
+		DeclareShelfLife:           &usecases.DeclareShelfLife{Writer: writer},
 		ResolveGTIN:                &usecases.ResolveGTIN{Products: products},
 	}
 	w.server = httptest.NewServer(inboundhttp.NewRouter(s))
