@@ -19,7 +19,9 @@ names why it is here and what retires it.
   (request-parameter-pattern-added) and same deferral.
 * shelf-life   — minDaysAtShip <= minDaysAtReceipt <= totalShelfLifeDays, and NONE
   carries no days (ADR 0020): rules between fields that no OpenAPI 3.0 schema
-  expresses. The refusals are tested in internal/domain/product.
+  expresses. The refusals are tested in internal/domain/product. This one runs
+  before each call: the coverage phase picks boundary values and never passes
+  through map_body.
 """
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote
@@ -96,8 +98,6 @@ def map_headers(context, headers):
 @schemathesis.hook
 def map_body(context, body):
     body = _walk(body)  # control-chars
-    if isinstance(body, dict) and "dateBasis" in body:  # shelf-life
-        return _coherent_shelf_life(body)
     measured_at = body.get("measuredAt") if isinstance(body, dict) else None
     if isinstance(measured_at, str):  # measured-at
         try:
@@ -110,3 +110,9 @@ def map_body(context, body):
         if when > datetime.now(timezone.utc) or when.year < 1970:
             body["measuredAt"] = "2026-01-01T00:00:00Z"
     return body
+
+
+@schemathesis.hook
+def before_call(context, case, kwargs):
+    if isinstance(case.body, dict) and "dateBasis" in case.body:  # shelf-life
+        case.body = _coherent_shelf_life(dict(case.body))
