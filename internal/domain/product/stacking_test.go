@@ -60,6 +60,20 @@ func TestDeclareStacking(t *testing.T) {
 	}
 }
 
+// The level may be the first one of the hierarchy, at index 0.
+func TestDeclareStackingOnTheFirstLevel(t *testing.T) {
+	now := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
+	p := RehydrateWithPackaging("SKU-1", "d", nil, "", PhysicalProfile{},
+		RehydratePackagingHierarchy([]PackLevelDef{stackedProduct(t).packaging.defs[1]}), 1)
+	s, err := NewStacking("ANY", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if events, err := p.DeclareStacking(PackLevelCase, s, now); err != nil || len(events) != 1 {
+		t.Fatalf("declare on the first level: %v %v", events, err)
+	}
+}
+
 func TestRedeclaringStacking(t *testing.T) {
 	p := stackedProduct(t)
 	now := time.Now()
