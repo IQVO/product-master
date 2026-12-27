@@ -79,7 +79,8 @@ func TestShelfLife_Postgres_TableRefusesInvalidRules(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE products SET shelf_life_date_basis = 'EXPIRY', min_days_at_receipt = 1, min_days_at_ship = 1 WHERE sku = 'SKU-2'`); err != nil {
 		t.Fatalf("a valid rule is refused: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE products SET shelf_life_date_basis = NULL, min_days_at_receipt = NULL, min_days_at_ship = NULL WHERE sku = 'SKU-2'`); err != nil {
+	const noRule = `UPDATE products SET shelf_life_date_basis = NULL, total_shelf_life_days = NULL, min_days_at_receipt = NULL, min_days_at_ship = NULL WHERE sku = 'SKU-2'`
+	if _, err := pool.Exec(ctx, noRule); err != nil {
 		t.Fatalf("no rule is refused: %v", err)
 	}
 	for name, set := range map[string]string{
@@ -98,6 +99,10 @@ func TestShelfLife_Postgres_TableRefusesInvalidRules(t *testing.T) {
 	} {
 		if _, err := pool.Exec(ctx, `UPDATE products SET `+set+` WHERE sku = 'SKU-2'`); err == nil {
 			t.Errorf("the table accepted a rule with %s", name)
+			// An accepted rule must not make the next one valid.
+			if _, err := pool.Exec(ctx, noRule); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 }
