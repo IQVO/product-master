@@ -14,9 +14,8 @@ import (
 	"github.com/claudioed/product-master/internal/domain/product"
 )
 
-// A shelf-life rule survives a round trip through real Postgres, a product
-// that never declared one is told apart from a declared NONE, and the table
-// refuses every rule the domain refuses.
+// A shelf-life rule survives a round trip through real Postgres, and a product
+// that never declared one is told apart from a declared NONE.
 func TestShelfLife_Postgres_RoundTrip(t *testing.T) {
 	ctx := context.Background()
 	pool := startPostgresPool(t)
@@ -68,7 +67,21 @@ func TestShelfLife_Postgres_RoundTrip(t *testing.T) {
 		t.Fatalf("listed NONE = %+v, %v", rule, err)
 	}
 	never(page[1])
+}
 
+// The table refuses every rule the domain refuses.
+func TestShelfLife_Postgres_TableRefusesInvalidRules(t *testing.T) {
+	ctx := context.Background()
+	pool := startPostgresPool(t)
+	if _, err := (&usecases.RegisterProduct{Writer: fanoutWriter(pool)}).Handle(ctx, usecases.RegisterProductCommand{SKU: "SKU-2"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE products SET shelf_life_date_basis = 'EXPIRY', min_days_at_receipt = 1, min_days_at_ship = 1 WHERE sku = 'SKU-2'`); err != nil {
+		t.Fatalf("a valid rule is refused: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE products SET shelf_life_date_basis = NULL, min_days_at_receipt = NULL, min_days_at_ship = NULL WHERE sku = 'SKU-2'`); err != nil {
+		t.Fatalf("no rule is refused: %v", err)
+	}
 	for name, set := range map[string]string{
 		"unknown basis":          `shelf_life_date_basis = 'OTHER', min_days_at_receipt = 0, min_days_at_ship = 0`,
 		"days without a basis":   `min_days_at_receipt = 0, min_days_at_ship = 0`,
