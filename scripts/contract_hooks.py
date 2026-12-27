@@ -21,7 +21,7 @@ names why it is here and what retires it.
   carries no days (ADR 0020): rules between fields that no OpenAPI 3.0 schema
   expresses. The refusals are tested in internal/domain/product. This one runs
   before each call: the coverage phase picks boundary values and never passes
-  through map_body.
+  through map_body. Deliberately invalid cases are sent untouched.
 """
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote
@@ -114,5 +114,7 @@ def map_body(context, body):
 
 @schemathesis.hook
 def before_call(context, case, kwargs):
+    if case.meta is not None and case.meta.generation.mode.is_negative:
+        return  # sent as generated: the API must refuse it by itself
     if isinstance(case.body, dict) and "dateBasis" in case.body:  # shelf-life
         case.body = _coherent_shelf_life(dict(case.body))

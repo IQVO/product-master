@@ -212,7 +212,8 @@ check-fast: fmt-check vet arch-test
 guide-lint: ## lint agent guides: skills load, references resolve, context budget
 	python3 scripts/harness/guide_lint.py
 
-harness-test: ## unit-test the agent hooks (pre/post/stop) and the AsyncAPI breaking gate
+harness-test: ## unit-test the agent hooks (pre/post/stop), the AsyncAPI breaking gate and the contract hooks
 	python3 scripts/harness/test_hook.py
 	python3 scripts/harness/test_red_issue.py
 	python3 scripts/harness/test_asyncapi_breaking.py
+	python3 scripts/harness/test_contract_hooks.py
