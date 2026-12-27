@@ -120,6 +120,16 @@ type stackingDeclaredData struct {
 	Version       int64  `json:"version"`
 }
 
+// shelfLifeDeclaredData is the full rule; the total is omitted when not given.
+type shelfLifeDeclaredData struct {
+	SKU                string `json:"sku"`
+	DateBasis          string `json:"date_basis"`
+	TotalShelfLifeDays int    `json:"total_shelf_life_days,omitempty"`
+	MinDaysAtReceipt   int    `json:"min_days_at_receipt"`
+	MinDaysAtShip      int    `json:"min_days_at_ship"`
+	Version            int64  `json:"version"`
+}
+
 // Encoder implements ports.EventEncoder: each domain event becomes one
 // outbox.Message holding the CloudEvents bytes, the Kafka key (the SKU) and
 // the content-type header. The CloudEvents `id` is minted HERE, once, and
@@ -210,6 +220,12 @@ func payloadFor(ev product.Event) (any, error) {
 		return profile(e.Header, e.Profile), nil
 	case product.ProductMeasured:
 		return profile(e.Header, e.Profile), nil
+	case product.ProductShelfLifeDeclared:
+		total, _ := e.ShelfLife.TotalDays()
+		return shelfLifeDeclaredData{
+			SKU: string(e.SKU), DateBasis: string(e.ShelfLife.DateBasis()), TotalShelfLifeDays: total,
+			MinDaysAtReceipt: e.ShelfLife.MinDaysAtReceipt(), MinDaysAtShip: e.ShelfLife.MinDaysAtShip(), Version: e.Version,
+		}, nil
 	default:
 		return packagingPayload(ev)
 	}

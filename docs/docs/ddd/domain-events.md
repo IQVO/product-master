@@ -39,6 +39,7 @@ balancer), `time` = domain occurred-at (UTC),
 | `com.warehouse.wms.product-master.product.ProductPackLevelRetired` | `warehouse.product-master.events` | `RetirePackLevel`, `DeclarePackLevel` (a new GTIN at an active level, reason `superseded`) | `sku`, `level`, `gtin`, `effective_to`, `reason`, `version` | the same seven |
 | `com.warehouse.wms.product-master.product.ProductPackLevelMeasured` | `warehouse.product-master.events` | `RecordPackLevelMeasurement` | `sku`, `level`, `gtin`, `dims`, `measured_at`, `device_id`?, `version` | `slotting-optimization` (`PACK_LEVEL_CONSUMER_GROUP`) and `wes-work-planning` (`PACK_VIEW_CONSUMER_GROUP`); the other five pack level consumers ignore it by type |
 | `com.warehouse.wms.product-master.product.ProductStackingDeclared` | `warehouse.product-master.events` | `DeclareStacking` | `sku`, `level`, `orientation`, `max_load_on_top_g`, `version` |
+| `com.warehouse.wms.product-master.product.ProductShelfLifeDeclared` | `warehouse.product-master.events` | `DeclareShelfLife` | the full rule: `sku`, `date_basis` (`EXPIRY`, `BEST_BEFORE`, `NONE`), `total_shelf_life_days`?, `min_days_at_receipt`, `min_days_at_ship`, `version` | none yet (ADR 0020) |
 
 The pack level events use the snake_case of the others; every `gtin` is the
 14-digit zero-left-padded string, `level` is `EACH | INNER | CASE | PALLET`,
@@ -70,7 +71,7 @@ alters nothing raises no event.
 
 ### Analytics copy
 
-Every unit event above (not the three pack level events) is ALSO written, in the same outbox transaction and under
+Every unit event above (not the three pack level events, the stacking declaration or the shelf life) is ALSO written, in the same outbox transaction and under
 the same CloudEvents `id`, to `warehouse.product-master.analytics`
 (dataschema `urn:warehouse:product-master:analytics:<EventName>:v1`, same
 payload), consumed only by this service's `product-projector` for the master

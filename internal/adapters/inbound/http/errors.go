@@ -145,6 +145,10 @@ var problemCatalogue = []catalogueEntry{
 	{product.ErrStackingNotSupported, problem{http.StatusUnprocessableEntity, "stacking-not-supported-for-level", "Stacking is declared for INNER and CASE levels only"}, replayFinal},
 	// The declaration arrives by another request (PUT .../stacking).
 	{product.ErrStackingNotDeclared, problem{http.StatusNotFound, "stacking-not-declared", "No stacking is declared for this pack level"}, replayRetryable},
+	// The shelf-life body alone (NewShelfLife).
+	{product.ErrInvalidShelfLife, problem{http.StatusBadRequest, "invalid-shelf-life", "Shelf life is invalid"}, replayFinal},
+	// The declaration arrives by another request (PUT .../shelf-life).
+	{product.ErrShelfLifeNotDeclared, problem{http.StatusNotFound, "shelf-life-not-declared", "No shelf life is declared for this product"}, replayRetryable},
 	// The product of the path is registered by another request (RegisterProduct), so it can
 	// exist a moment later.
 	{repository.ErrProductNotFound, problem{http.StatusNotFound, "product-not-found", "Product not found"}, replayRetryable},

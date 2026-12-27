@@ -86,9 +86,11 @@ func (d Deps) registerReadTools(server *mcp.Server) {
 	readOnly, closedWorld := true, false
 	addTool(server, &mcp.Tool{
 		Name: "get_product",
-		Description: "Read one product by SKU: description, version, its handling classification (omitted when unclassified) " +
-			"and its physical profile (declared and latest measured unit dimensions/weight, the effective one used by " +
-			"the warehouse, and whether they disagree by more than 10%). Read-only; fails with product-not-found for an " +
+		Description: "Read one product by SKU: description, version, its handling classification (omitted when unclassified), " +
+			"its physical profile (declared and latest measured unit dimensions/weight, the effective one used by " +
+			"the warehouse, and whether they disagree by more than 10%) and, when declared, shelf_life (date_basis EXPIRY, " +
+			"BEST_BEFORE or NONE for a product that is not date-controlled, total_shelf_life_days, min_days_at_receipt, " +
+			"min_days_at_ship; omitted when nobody declared one). Read-only; fails with product-not-found for an " +
 			"unknown SKU and invalid-sku for a malformed one.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: readOnly, IdempotentHint: true, OpenWorldHint: &closedWorld},
 		Meta:        authorityMeta(authorityL1),

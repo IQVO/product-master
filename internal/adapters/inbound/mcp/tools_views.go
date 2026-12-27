@@ -45,6 +45,15 @@ type productView struct {
 	Version         int64               `json:"version"`
 	Classification  *classificationView `json:"classification,omitempty"`
 	PhysicalProfile physicalProfileView `json:"physical_profile"`
+	// ShelfLife is the declared rule, a declared NONE included (ADR 0020).
+	ShelfLife *shelfLifeView `json:"shelf_life,omitempty"`
+}
+
+type shelfLifeView struct {
+	DateBasis          string `json:"date_basis"`
+	TotalShelfLifeDays int    `json:"total_shelf_life_days,omitempty"`
+	MinDaysAtReceipt   int    `json:"min_days_at_receipt"`
+	MinDaysAtShip      int    `json:"min_days_at_ship"`
 }
 
 type productPageView struct {
@@ -157,6 +166,13 @@ func toProduct(p *product.Product) productView {
 	if c, source, err := p.Classification(); err == nil {
 		cv := toClassification(c, source)
 		out.Classification = &cv
+	}
+	if s, err := p.ShelfLife(); err == nil {
+		total, _ := s.TotalDays()
+		out.ShelfLife = &shelfLifeView{
+			DateBasis: string(s.DateBasis()), TotalShelfLifeDays: total,
+			MinDaysAtReceipt: s.MinDaysAtReceipt(), MinDaysAtShip: s.MinDaysAtShip(),
+		}
 	}
 	return out
 }

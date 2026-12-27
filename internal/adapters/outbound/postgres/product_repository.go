@@ -29,7 +29,8 @@ var _ ports.ProductRepository = (*ProductRepo)(nil)
 
 const productColumns = `sku, description, version, handling_tags, temperature_class, dot_hazard_class,
 	classification_source, declared_length_mm, declared_width_mm, declared_height_mm, declared_weight_g,
-	measured_length_mm, measured_width_mm, measured_height_mm, measured_weight_g, measured_at, measured_device_id`
+	measured_length_mm, measured_width_mm, measured_height_mm, measured_weight_g, measured_at, measured_device_id,
+	shelf_life_date_basis, total_shelf_life_days, min_days_at_receipt, min_days_at_ship`
 
 // productRow is the persisted shape of one product; nullable columns are
 // pointers.
@@ -45,6 +46,7 @@ type productRow struct {
 	measured             [4]*int64
 	measuredAt           *time.Time
 	measuredDeviceID     *string
+	shelfLife            shelfLifeRow
 }
 
 func (r *productRow) targets() []any {
@@ -52,6 +54,7 @@ func (r *productRow) targets() []any {
 		&r.sku, &r.description, &r.version, &r.handlingTags, &r.temperatureClass, &r.dotHazardClass,
 		&r.classificationSource, &r.declared[0], &r.declared[1], &r.declared[2], &r.declared[3],
 		&r.measured[0], &r.measured[1], &r.measured[2], &r.measured[3], &r.measuredAt, &r.measuredDeviceID,
+		&r.shelfLife.dateBasis, &r.shelfLife.totalDays, &r.shelfLife.minDaysAtReceipt, &r.shelfLife.minDaysAtShip,
 	}
 }
 
@@ -60,6 +63,7 @@ func (r *productRow) values() []any {
 		r.sku, r.description, r.version, r.handlingTags, r.temperatureClass, r.dotHazardClass,
 		r.classificationSource, r.declared[0], r.declared[1], r.declared[2], r.declared[3],
 		r.measured[0], r.measured[1], r.measured[2], r.measured[3], r.measuredAt, r.measuredDeviceID,
+		r.shelfLife.dateBasis, r.shelfLife.totalDays, r.shelfLife.minDaysAtReceipt, r.shelfLife.minDaysAtShip,
 	}
 }
 
@@ -101,7 +105,8 @@ func (r *productRow) toProduct(packaging product.PackagingHierarchy) *product.Pr
 		measurement = &m
 	}
 	profile := product.RehydratePhysicalProfile(dims(r.declared), measurement)
-	return product.RehydrateWithPackaging(product.SKU(r.sku), r.description, classification, source, profile, packaging, r.version)
+	p := product.RehydrateWithPackaging(product.SKU(r.sku), r.description, classification, source, profile, packaging, r.version)
+	return r.shelfLife.restore(p)
 }
 
 func optString(s string) *string {
@@ -118,7 +123,7 @@ func dimValues(d product.UnitDimensions) [4]*int64 {
 
 // rowOf flattens the aggregate into its persisted shape.
 func rowOf(p *product.Product) productRow {
-	row := productRow{sku: string(p.SKU()), description: p.Description(), version: p.Version()}
+	row := productRow{sku: string(p.SKU()), description: p.Description(), version: p.Version(), shelfLife: shelfLifeRowOf(p)}
 	if c, source, err := p.Classification(); err == nil {
 		tags := c.Tags()
 		row.handlingTags = make([]string, len(tags))
@@ -178,15 +183,17 @@ func (r *ProductRepo) GetByGTIN(ctx context.Context, gtin gs1.GTIN) (*product.Pr
 }
 
 const insertProduct = `INSERT INTO products (` + productColumns + `)
-	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
 	ON CONFLICT (sku) DO NOTHING`
 
 const updateProduct = `UPDATE products SET
 	description = $2, version = $3, handling_tags = $4, temperature_class = $5, dot_hazard_class = $6,
 	classification_source = $7, declared_length_mm = $8, declared_width_mm = $9, declared_height_mm = $10,
 	declared_weight_g = $11, measured_length_mm = $12, measured_width_mm = $13, measured_height_mm = $14,
-	measured_weight_g = $15, measured_at = $16, measured_device_id = $17, updated_at = now()
-	WHERE sku = $1 AND version = $18`
+	measured_weight_g = $15, measured_at = $16, measured_device_id = $17,
+	shelf_life_date_basis = $18, total_shelf_life_days = $19, min_days_at_receipt = $20, min_days_at_ship = $21,
+	updated_at = now()
+	WHERE sku = $1 AND version = $22`
 
 // Save implements ports.ProductRepository: loadedVersion 0 inserts (an
 // existing SKU affects no row), anything else updates only the row whose
