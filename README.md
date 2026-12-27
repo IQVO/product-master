@@ -85,7 +85,7 @@ All messages are **CloudEvents 1.0** in structured content mode; the type
 convention is `com.warehouse.wms.product-master.product.<EventName>` (the
 `wms` subdomain segment, single `product` entity).
 
-**Publishes** — 8 events on `warehouse.product-master.events`, through the
+**Publishes** — 10 events on `warehouse.product-master.events`, through the
 transactional outbox:
 
 | Entity | Events |
