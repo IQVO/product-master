@@ -88,6 +88,7 @@ func TestShelfLife_Postgres_TableRefusesInvalidRules(t *testing.T) {
 		"total without a basis":  `total_shelf_life_days = 5`,
 		"basis without minimums": `shelf_life_date_basis = 'EXPIRY'`,
 		"zero total":             `shelf_life_date_basis = 'EXPIRY', total_shelf_life_days = 0, min_days_at_receipt = 0, min_days_at_ship = 0`,
+		"total too large":        `shelf_life_date_basis = 'EXPIRY', total_shelf_life_days = 36501, min_days_at_receipt = 0, min_days_at_ship = 0`,
 		"negative ship":          `shelf_life_date_basis = 'EXPIRY', min_days_at_receipt = 0, min_days_at_ship = -1`,
 		"ship above receipt":     `shelf_life_date_basis = 'EXPIRY', min_days_at_receipt = 1, min_days_at_ship = 2`,
 		"receipt above total":    `shelf_life_date_basis = 'EXPIRY', total_shelf_life_days = 1, min_days_at_receipt = 2, min_days_at_ship = 0`,
