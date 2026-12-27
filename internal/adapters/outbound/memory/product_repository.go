@@ -38,7 +38,11 @@ func copyOf(p *product.Product) *product.Product {
 		cc := product.RehydrateClassification(c.Tags(), c.TemperatureClass(), c.DOTHazardClass())
 		classification, source = &cc, s
 	}
-	return product.RehydrateWithPackaging(p.SKU(), p.Description(), classification, source, p.PhysicalProfile(), product.RehydratePackagingHierarchy(p.PackLevels().Levels()), p.Version())
+	out := product.RehydrateWithPackaging(p.SKU(), p.Description(), classification, source, p.PhysicalProfile(), product.RehydratePackagingHierarchy(p.PackLevels().Levels()), p.Version())
+	if rule, err := p.ShelfLife(); err == nil {
+		out = out.WithShelfLife(rule)
+	}
+	return out
 }
 
 // Get implements ports.ProductRepository.

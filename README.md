@@ -93,8 +93,9 @@ transactional outbox:
 | `product` (unit) | `ProductRegistered`, `ProductDescriptionChanged`, `ProductClassified`, `ProductDimensionsDeclared`, `ProductMeasured` |
 | `product` (pack levels, ADR 0011) | `ProductPackLevelDeclared`, `ProductPackLevelMeasured`, `ProductPackLevelRetired` |
 | `product` (stacking, ADR 0019) | `ProductStackingDeclared` |
+| `product` (shelf life, ADR 0020) | `ProductShelfLifeDeclared` |
 
-Every **unit** event (not the three pack-level events or `ProductStackingDeclared`) also goes, in the same
+Every **unit** event (not the three pack-level events, `ProductStackingDeclared` or `ProductShelfLifeDeclared`) also goes, in the same
 outbox transaction and under the same CloudEvents id, to
 `warehouse.product-master.analytics` (ADR 0006).
 

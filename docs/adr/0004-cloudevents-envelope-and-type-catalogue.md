@@ -41,6 +41,7 @@ catalogue of every type product-master publishes or consumes;
 | `com.warehouse.wms.product-master.product.ProductPackLevelRetired` | a pack level is end-dated, by `RetirePackLevel` or because a new GTIN superseded it (ADR 0011) |
 | `com.warehouse.wms.product-master.product.ProductPackLevelMeasured` | a measurement of a pack level is recorded (ADR 0011) |
 | `com.warehouse.wms.product-master.product.ProductStackingDeclared` | the stacking of an INNER or CASE level is set or changed (ADR 0019) |
+| `com.warehouse.wms.product-master.product.ProductShelfLifeDeclared` | the shelf-life rule of a product is set or changed (ADR 0020) |
 
 Payload rules:
 
@@ -74,6 +75,9 @@ Payload rules:
   snake_case of the five older payloads.
 - `ProductStackingDeclared.data` = `{sku, level, orientation,
   max_load_on_top_g, version}` (added 2026-12-26, ADR 0019; integration-only).
+- `ProductShelfLifeDeclared.data` = `{sku, date_basis, total_shelf_life_days?,
+  min_days_at_receipt, min_days_at_ship, version}` (added 2026-12-26, ADR 0020;
+  integration-only). It carries the full rule every time.
 - A change that alters nothing (the same classification, the same declared
   dimensions, the same description) raises no event and does not bump
   `version`.

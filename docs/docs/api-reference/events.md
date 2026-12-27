@@ -47,6 +47,7 @@ payload carries `sku` and the aggregate `version` after the change.
 | `ProductPackLevelRetired` | `POST /products/{sku}/pack-levels/{level}/retirements`, or `PUT` of a new GTIN at an active level (reason `superseded`, one `version` before the matching `Declared`) | `sku`, `level`, `gtin`, `effective_to`, `reason`, `version` |
 | `ProductPackLevelMeasured` | `PUT /products/{sku}/pack-levels/{level}/measured` | `sku`, `level`, `gtin`, `dims`, `measured_at`, `device_id`?, `version` |
 | `ProductStackingDeclared` | `PUT /products/{sku}/pack-levels/{level}/stacking` | `sku`, `level`, `orientation`, `max_load_on_top_g`, `version` |
+| `ProductShelfLifeDeclared` | `PUT /products/{sku}/shelf-life` | `sku`, `date_basis`, `total_shelf_life_days`?, `min_days_at_receipt`, `min_days_at_ship`, `version` |
 
 `?` marks a field omitted when unset. `handling_tags` is in the stable order
 Hazmat, Fragile, TemperatureSensitive, Oversized, HighValue. `declared` and
@@ -75,7 +76,7 @@ service's own analytics stream (below).
 
 ## Analytics stream (ADR 0006)
 
-The same five unit types (not the three pack level types or `ProductStackingDeclared`) are ALSO written, in the same outbox transaction, to
+The same five unit types (not the three pack level types, `ProductStackingDeclared` or `ProductShelfLifeDeclared`) are ALSO written, in the same outbox transaction, to
 `warehouse.product-master.analytics`: same `type`, same `id` per occurrence,
 `dataschema` `urn:warehouse:product-master:analytics:<EventName>:v1`, payloads
 equal to the integration payloads. Only this service's `product-projector`
